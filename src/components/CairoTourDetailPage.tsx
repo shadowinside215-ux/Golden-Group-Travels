@@ -101,10 +101,6 @@ export const CairoTourDetailPage: React.FC<CairoTourDetailPageProps> = ({
   const periodIndicatorRef = useRef<HTMLSpanElement>(null);
   const periodTableRef = useRef<HTMLDivElement>(null);
   const periodSwitchTimelineRef = useRef<gsap.core.Tween | gsap.core.Timeline | null>(null);
-  const hotelTablistRef = useRef<HTMLDivElement>(null);
-  const hotelIndicatorRef = useRef<HTMLSpanElement>(null);
-  const hotelPanelRef = useRef<HTMLDivElement>(null);
-  const hotelSwitchTimelineRef = useRef<gsap.core.Tween | gsap.core.Timeline | null>(null);
   const estimateBoxRef = useRef<HTMLDivElement>(null);
   const inquiryReadyCardRef = useRef<HTMLDivElement>(null);
   const estimateMountedRef = useRef(false);
@@ -158,17 +154,9 @@ export const CairoTourDetailPage: React.FC<CairoTourDetailPageProps> = ({
   }, [dateEval.pricingPeriodToApply]);
 
   useSlidingTabIndicator(periodTablistRef, periodIndicatorRef, selectedPeriodTab, [lang, isRtl]);
-  useSlidingTabIndicator(hotelTablistRef, hotelIndicatorRef, selectedHotelId, [lang, isRtl]);
 
   useReplayable3DPanel(periodTableRef, selectedPeriodTab, {
     duration: 0.44,
-    staggerEach: 0.04,
-    yOffset: 10,
-    rotateXDeg: 3
-  });
-
-  useReplayable3DPanel(hotelPanelRef, `${selectedHotelId}-${selectedPeriodTab}`, {
-    duration: 0.45,
     staggerEach: 0.04,
     yOffset: 10,
     rotateXDeg: 3
@@ -196,10 +184,6 @@ export const CairoTourDetailPage: React.FC<CairoTourDetailPageProps> = ({
         periodSwitchTimelineRef.current.kill();
         periodSwitchTimelineRef.current = null;
       }
-      if (hotelSwitchTimelineRef.current) {
-        hotelSwitchTimelineRef.current.kill();
-        hotelSwitchTimelineRef.current = null;
-      }
     };
   }, []);
 
@@ -210,17 +194,6 @@ export const CairoTourDetailPage: React.FC<CairoTourDetailPageProps> = ({
       timelineRef: periodSwitchTimelineRef,
       onSwap: () => {
         setSelectedPeriodTab(period);
-      }
-    });
-  };
-
-  const handleHotelSwitch = (hotelId: CairoHotelId) => {
-    if (hotelId === selectedHotelId) return;
-    switchTabWithTimeline({
-      outgoingEl: hotelPanelRef.current,
-      timelineRef: hotelSwitchTimelineRef,
-      onSwap: () => {
-        setSelectedHotelId(hotelId);
       }
     });
   };
@@ -317,9 +290,7 @@ export const CairoTourDetailPage: React.FC<CairoTourDetailPageProps> = ({
     hotelId: CairoHotelId,
     occupancy: CairoOccupancyId
   ) => {
-    if (hotelId !== selectedHotelId) {
-      handleHotelSwitch(hotelId);
-    }
+    setSelectedHotelId(hotelId);
     setSelectedOccupancy(occupancy);
     setInquiryReady(false);
   };
@@ -600,98 +571,109 @@ export const CairoTourDetailPage: React.FC<CairoTourDetailPageProps> = ({
 
         <ProgramDivider />
 
-        {/* SECTION 3B: DARK INTERACTIVE HOTEL & OCCUPANCY SELECTOR PANEL */}
+        {/* SECTION 3B: DARK INTERACTIVE HOTEL & OCCUPANCY SELECTOR PANELS */}
         <section ref={optionsSectionRef} className="space-y-6 scroll-mt-28 sm:scroll-mt-36">
           <ProgramSectionHeading
             eyebrow={copy.pricingEyebrow}
             title={copy.hotelChoiceLabel}
             subtitle={selectedPeriodTab === 'regular' ? copy.periodRegularNote : copy.periodSpecialNote}
-            rightSlot={
-              <ProgramTabSwitcher
-                tablistRef={hotelTablistRef}
-                indicatorRef={hotelIndicatorRef}
-                ariaLabel={copy.hotelChoiceLabel}
-                activeId={selectedHotelId}
-                onSelect={handleHotelSwitch}
-                options={CAIRO_HOTELS.map((h) => ({
-                  id: h.id,
-                  label: h.name[lang]
-                }))}
-              />
-            }
           />
 
-          <ProgramSelectorPanel
-            panelRef={hotelPanelRef}
-            eyebrow={selectedHotel.categoryLabel[lang]}
-            title={selectedHotel.name[lang]}
-            subtitle={`${
-              selectedPeriodTab === 'regular' ? copy.periodRegularTab : copy.periodSpecialTab
-            } · ${
-              selectedPeriodTab === 'regular' ? copy.periodRegularDates : copy.periodSpecialDates
-            }`}
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ProgramSelectorInfoCard
-                icon={Calendar}
-                label={
+          <div className="space-y-6">
+            {CAIRO_HOTELS.map((hotel) => (
+              <ProgramSelectorPanel
+                key={hotel.id}
+                eyebrow={hotel.categoryLabel[lang]}
+                title={hotel.name[lang]}
+                subtitle={`${
                   selectedPeriodTab === 'regular' ? copy.periodRegularTab : copy.periodSpecialTab
-                }
-                value={
-                  selectedPeriodTab === 'regular'
-                    ? copy.periodRegularDates
-                    : copy.periodSpecialDates
-                }
-                subtext={
-                  selectedPeriodTab === 'regular' ? copy.periodRegularNote : copy.periodSpecialNote
-                }
-              />
+                } · ${
+                  selectedPeriodTab === 'regular' ? copy.periodRegularDates : copy.periodSpecialDates
+                }`}
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <ProgramSelectorInfoCard
+                    icon={Calendar}
+                    label={
+                      selectedPeriodTab === 'regular' ? copy.periodRegularTab : copy.periodSpecialTab
+                    }
+                    value={
+                      selectedPeriodTab === 'regular'
+                        ? copy.periodRegularDates
+                        : copy.periodSpecialDates
+                    }
+                    subtext={
+                      selectedPeriodTab === 'regular' ? copy.periodRegularNote : copy.periodSpecialNote
+                    }
+                  />
 
-              <ProgramSelectorInfoCard
-                icon={Building2}
-                label={copy.singleSuppColLabel}
-                value={`+${selectedHotel[selectedPeriodTab].singleSupplement} USD`}
-                subtext={copy.singleSuppExplain}
-              />
-            </div>
+                  <ProgramSelectorInfoCard
+                    icon={Building2}
+                    label={copy.singleSuppColLabel}
+                    value={`+${hotel[selectedPeriodTab].singleSupplement} USD`}
+                    subtext={copy.singleSuppExplain}
+                  />
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <ProgramSelectorChoiceCard
-                title={copy.occupancyTripleLabel}
-                subtitle={selectedHotel.name[lang]}
-                priceDisplay={`${selectedHotel[selectedPeriodTab].triple} USD`}
-                actionLabel={
-                  selectedOccupancy === 'triple' ? copy.selectedHotelBtn : copy.selectHotelBtn
-                }
-                isSelected={selectedOccupancy === 'triple'}
-                onSelect={() => setSelectedOccupancy('triple')}
-                icon={BedDouble}
-              />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <ProgramSelectorChoiceCard
+                    title={copy.occupancyTripleLabel}
+                    subtitle={hotel.name[lang]}
+                    priceDisplay={`${hotel[selectedPeriodTab].triple} USD`}
+                    actionLabel={
+                      selectedHotelId === hotel.id && selectedOccupancy === 'triple'
+                        ? copy.selectedHotelBtn
+                        : copy.selectHotelBtn
+                    }
+                    isSelected={selectedHotelId === hotel.id && selectedOccupancy === 'triple'}
+                    onSelect={() => {
+                      setSelectedHotelId(hotel.id);
+                      setSelectedOccupancy('triple');
+                      setInquiryReady(false);
+                    }}
+                    icon={BedDouble}
+                  />
 
-              <ProgramSelectorChoiceCard
-                title={copy.occupancyDoubleLabel}
-                subtitle={selectedHotel.name[lang]}
-                priceDisplay={`${selectedHotel[selectedPeriodTab].double} USD`}
-                actionLabel={
-                  selectedOccupancy === 'double' ? copy.selectedHotelBtn : copy.selectHotelBtn
-                }
-                isSelected={selectedOccupancy === 'double'}
-                onSelect={() => setSelectedOccupancy('double')}
-                icon={BedDouble}
-              />
+                  <ProgramSelectorChoiceCard
+                    title={copy.occupancyDoubleLabel}
+                    subtitle={hotel.name[lang]}
+                    priceDisplay={`${hotel[selectedPeriodTab].double} USD`}
+                    actionLabel={
+                      selectedHotelId === hotel.id && selectedOccupancy === 'double'
+                        ? copy.selectedHotelBtn
+                        : copy.selectHotelBtn
+                    }
+                    isSelected={selectedHotelId === hotel.id && selectedOccupancy === 'double'}
+                    onSelect={() => {
+                      setSelectedHotelId(hotel.id);
+                      setSelectedOccupancy('double');
+                      setInquiryReady(false);
+                    }}
+                    icon={BedDouble}
+                  />
 
-              <ProgramSelectorChoiceCard
-                title={copy.singleSuppColLabel}
-                subtitle={copy.singleSupplementToggleLabel}
-                priceDisplay={`+${selectedHotel[selectedPeriodTab].singleSupplement} USD`}
-                extraText={copy.singleSupplementToggleHint}
-                actionLabel={copy.singleSupplementToggleLabel}
-                isSelected={includeSingleSupplement}
-                onSelect={() => setIncludeSingleSupplement((prev) => !prev)}
-                icon={Info}
-              />
-            </div>
-          </ProgramSelectorPanel>
+                  <ProgramSelectorChoiceCard
+                    title={copy.singleSuppColLabel}
+                    subtitle={copy.singleSupplementToggleLabel}
+                    priceDisplay={`+${hotel[selectedPeriodTab].singleSupplement} USD`}
+                    extraText={copy.singleSupplementToggleHint}
+                    actionLabel={copy.singleSupplementToggleLabel}
+                    isSelected={selectedHotelId === hotel.id && includeSingleSupplement}
+                    onSelect={() => {
+                      if (selectedHotelId === hotel.id) {
+                        setIncludeSingleSupplement((prev) => !prev);
+                      } else {
+                        setSelectedHotelId(hotel.id);
+                        setIncludeSingleSupplement(true);
+                      }
+                      setInquiryReady(false);
+                    }}
+                    icon={Info}
+                  />
+                </div>
+              </ProgramSelectorPanel>
+            ))}
+          </div>
         </section>
 
         <ProgramDivider />
@@ -782,7 +764,11 @@ export const CairoTourDetailPage: React.FC<CairoTourDetailPageProps> = ({
               label: copy.indicativePerPersonLabel,
               value:
                 rateCalculation.perPersonPublishedSubtotalUsd !== null
-                  ? `${rateCalculation.perPersonPublishedSubtotalUsd} USD / pers.`
+                  ? `${rateCalculation.perPersonPublishedSubtotalUsd.toLocaleString('fr-FR')} USD / ${
+                      lang === 'ar' ? 'للشخص' : lang === 'en' ? 'person' : 'pers.'
+                    }`
+                  : rateCalculation.isSoloUnpublished && rateCalculation.canEstimate
+                  ? copy.groupTierSoloNote
                   : copy.outsideConfirmPriceLabel,
               accent: true
             }
@@ -1003,7 +989,7 @@ export const CairoTourDetailPage: React.FC<CairoTourDetailPageProps> = ({
                   perPersonLabel={copy.indicativePerPersonLabel}
                   perPersonValue={
                     rateCalculation.perPersonPublishedSubtotalUsd !== null
-                      ? `${rateCalculation.perPersonPublishedSubtotalUsd} USD`
+                      ? `${rateCalculation.perPersonPublishedSubtotalUsd.toLocaleString('fr-FR')} USD`
                       : copy.groupTierSoloNote
                   }
                   groupLabel={
@@ -1013,7 +999,7 @@ export const CairoTourDetailPage: React.FC<CairoTourDetailPageProps> = ({
                   }
                   groupValue={
                     rateCalculation.groupSubtotalUsd !== null
-                      ? `${rateCalculation.groupSubtotalUsd} USD`
+                      ? `${rateCalculation.groupSubtotalUsd.toLocaleString('fr-FR')} USD`
                       : undefined
                   }
                 />

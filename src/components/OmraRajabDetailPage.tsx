@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -8,14 +8,14 @@ import {
   Bus,
   Calendar,
   Camera,
+  Coffee,
   Compass,
   CreditCard,
   FileCheck2,
-  HelpCircle,
-  Info,
   Luggage,
   Plane,
-  Users
+  Users,
+  XCircle
 } from 'lucide-react';
 import { Language } from '../assets/destinations';
 import { HERO_CATEGORY_ICONS } from './ServiceIcons';
@@ -26,19 +26,24 @@ import {
   OMRA_RAJAB_META,
   OMRA_RAJAB_OPTIONS,
   OMRA_RAJAB_ROOM_ORDER,
+  OmraRajabOptionId,
   OmraRajabRoomType
 } from '../data/omraRajabData';
 import { trackServiceSelection } from '../utils/analytics';
-import { pulseSelection3D, setupWindowPopScroll3D, useReplayable3DPanel } from '../utils/tab3DMotion';
+import {
+  pulseSelection3D,
+  setupWindowPopScroll3D,
+  useReplayable3DPanel
+} from '../utils/tab3DMotion';
 import {
   ProgramBottomNav,
   ProgramComparisonTable,
   ProgramConditionsNotesGrid,
-  ProgramDiscrepancyBanner,
   ProgramDivider,
   ProgramHero,
   ProgramInclusionsSection,
   ProgramSectionHeading,
+  ProgramSelectorChoiceCard,
   ProgramSelectorInfoCard,
   ProgramSelectorPanel,
   ProgramTopBar
@@ -61,12 +66,12 @@ interface OmraRajabDetailPageProps {
 }
 
 const INCLUSION_ICONS = {
-  ziyarat: Compass,
-  accommodation: Building2,
-  transport: Bus,
-  flights: Plane,
+  visa: FileCheck2,
   guidance: Users,
-  visa: FileCheck2
+  flights: Plane,
+  transport: Bus,
+  accommodation: Building2,
+  ziyarat: Compass
 } as const;
 
 export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
@@ -86,9 +91,9 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
   const location = useLocation();
   const uid = useId();
   const copy = OMRA_RAJAB_COPY[lang];
-  const activeOption = OMRA_RAJAB_OPTIONS[0];
   const UmrahHeroIcon = HERO_CATEGORY_ICONS.umrah;
 
+  const [selectedOptionId, setSelectedOptionId] = useState<OmraRajabOptionId>('option-1');
   const [selectedRoomType, setSelectedRoomType] = useState<OmraRajabRoomType>('quintuple');
   const [travelersCount, setTravelersCount] = useState<number>(2);
 
@@ -115,6 +120,23 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
     }
   }, [location.hash]);
 
+  const activeOption = useMemo(
+    () =>
+      OMRA_RAJAB_OPTIONS.find((opt) => opt.id === selectedOptionId) ?? OMRA_RAJAB_OPTIONS[0],
+    [selectedOptionId]
+  );
+
+  // Automatically switch away from Quintuple when switching to Option 2 or Option 3 where it is unavailable
+  useEffect(() => {
+    if (activeOption.pricesMad[selectedRoomType] === null) {
+      setSelectedRoomType('quadruple');
+    }
+  }, [activeOption, selectedRoomType]);
+
+  const selectedRoomPriceMad = activeOption.pricesMad[selectedRoomType];
+  const groupSubtotalMad =
+    selectedRoomPriceMad !== null ? selectedRoomPriceMad * travelersCount : null;
+
   useReplayable3DPanel(readyCardRef, inquiryReady, {
     enabled: inquiryReady,
     duration: 0.48,
@@ -129,7 +151,7 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
       return;
     }
     pulseSelection3D(quoteBoxRef.current);
-  }, [selectedRoomType, travelersCount]);
+  }, [selectedOptionId, selectedRoomType, travelersCount]);
 
   // 3D Window Pop-Out ScrollTrigger motion — smooth down and up
   useEffect(() => {
@@ -142,6 +164,18 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
       refreshDelayMs: 180
     });
   }, [lang]);
+
+  const handleTableCellSelect = (optId: OmraRajabOptionId, roomId: OmraRajabRoomType) => {
+    setSelectedOptionId(optId);
+    setSelectedRoomType(roomId);
+  };
+
+  const formatMad = (amount: number) => `${amount.toLocaleString('fr-FR')} MAD`;
+
+  const availableRoomsForSelectedOption = useMemo(
+    () => OMRA_RAJAB_ROOM_ORDER.filter((rt) => activeOption.pricesMad[rt] !== null),
+    [activeOption]
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -160,14 +194,22 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
   };
 
   const buildWhatsappInquiryUrl = () => {
+    const rateDisplay =
+      selectedRoomPriceMad !== null
+        ? `${formatMad(selectedRoomPriceMad)} / personne (Total ${travelersCount} pers. : ${formatMad(selectedRoomPriceMad * travelersCount)})`
+        : 'Indisponible';
+
     const lines = [
       'Bonjour Golden Group Travels,',
       `Demande de réservation : ${copy.title} (${copy.arabicTitle}) — ${OMRA_RAJAB_META.coverYearPrinted}`,
-      `• Durée : 4 nuits à Médine · 10 nuits à Makkah (14 nuits)`,
-      `• Période annoncée : Janvier 2027 (dates exactes à confirmer auprès de l’agence)`,
-      `• Type de chambre souhaité : ${copy.roomLabels[selectedRoomType].name}`,
+      `• Dates : Départ ${OMRA_RAJAB_META.dates.departure.fr} — Retour ${OMRA_RAJAB_META.dates.return.fr}`,
+      `• Vols : Aller ${OMRA_RAJAB_META.flights.outbound.fr} · Retour ${OMRA_RAJAB_META.flights.returnFlight.fr}`,
+      `• Option sélectionnée : ${activeOption.code.fr} — ${activeOption.title.fr}`,
+      `• Médine : ${activeOption.madinahHotel.fr}${activeOption.madinahMealNote ? ` (${activeOption.madinahMealNote.fr})` : ''}`,
+      `• Makkah : ${activeOption.makkahHotel.fr}${activeOption.makkahMealNote ? ` (${activeOption.makkahMealNote.fr})` : ''}`,
+      `• Type de chambre : ${copy.roomLabels[selectedRoomType].name}`,
       `• Nombre de voyageurs : ${travelersCount}`,
-      `• Tarif de référence : À partir de 14 500 MAD / personne (noms d’hôtels et grille par chambre à confirmer)`,
+      `• Tarif officiel : ${rateDisplay}`,
       `• Nom : ${fullName.trim()}`,
       `• Téléphone : ${phone.trim()}`,
       notes.trim() ? `• Notes : ${notes.trim()}` : ''
@@ -179,7 +221,9 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
   };
 
   const buildAdvisorWhatsappUrl = () => {
-    const msg = `Bonjour Golden Group Travels, je souhaite des informations sur "${copy.title} · ${OMRA_RAJAB_META.coverYearPrinted}" (à partir de 14 500 MAD, chambre ${copy.roomLabels[selectedRoomType].name}) et confirmer les dates et hôtels.`;
+    const priceSuffix =
+      selectedRoomPriceMad !== null ? ` — ${formatMad(selectedRoomPriceMad)} / pers.` : '';
+    const msg = `Bonjour Golden Group Travels, je souhaite des renseignements pour "${copy.title} · 24 déc. 2026 – 7 janv. 2027" (${activeOption.code.fr}, ${copy.roomLabels[selectedRoomType].name}${priceSuffix}).`;
     return `https://wa.me/${whatsappInternational}?text=${encodeURIComponent(msg)}`;
   };
 
@@ -197,7 +241,7 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
         isRtl={isRtl}
       />
 
-      {/* SECTION 1: HERO + 14,500 MAD STARTING PRICE + DURATION/DATES */}
+      {/* SECTION 1: HERO + 14,500 MAD STARTING PRICE + OFFICIAL DATES & FLIGHTS */}
       <ProgramHero
         heroIcon={UmrahHeroIcon}
         eyebrow={copy.heroEyebrow}
@@ -206,15 +250,14 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
         summary={copy.cardSummary}
         infoBoxes={[
           {
-            label: copy.durationLabel,
-            value: copy.durationSummary,
+            label: copy.departureLabel,
+            value: `${OMRA_RAJAB_META.dates.departure[lang]} · ${OMRA_RAJAB_META.flights.outbound[lang]}`,
             icon: Calendar
           },
           {
-            label: copy.datesLabel,
-            value: copy.datesSummary,
-            icon: Calendar,
-            highlight: true
+            label: copy.returnLabel,
+            value: `${OMRA_RAJAB_META.dates.return[lang]} · ${OMRA_RAJAB_META.flights.returnFlight[lang]}`,
+            icon: Calendar
           }
         ]}
         startingFromLabel={copy.startingFromLabel}
@@ -232,20 +275,14 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
         image={OMRA_RAJAB_IMAGES.hero}
         imageAlt={`${copy.title} — ${copy.coverYearBadge}`}
         fallbackGradient={OMRA_RAJAB_IMAGES.fallbackGradient}
-        imageBadgeText={copy.datesConfirmTag}
+        imageBadgeText={copy.flightsSummary}
+        imageBadgeIcon={Plane}
+        imageBadgeIsWarning={false}
         isRtl={isRtl}
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-14 space-y-14">
-        {/* SECTION 2: AGENCY CONFIRMATION NOTICE BANNER */}
-        <ProgramDiscrepancyBanner
-          heading={copy.confirmBannerHeading}
-          explanation={copy.confirmBannerExplanation}
-        />
-
-        <ProgramDivider className="ggt-omra-raj-divider" />
-
-        {/* SECTION 3: DESKTOP COMPARISON TABLE */}
+        {/* SECTION 2: FULL 3-OPTION COMPARISON TABLE */}
         <section className="space-y-5">
           <ProgramSectionHeading
             eyebrow={copy.tableEyebrow}
@@ -273,52 +310,77 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#d1a847]/25">
-              <tr className="bg-[#f5ede0]/60">
-                <td className="py-4 px-5 align-top">
-                  <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#9a7220]">
-                    {activeOption.code[lang]}
-                  </div>
-                  <div className="text-xs font-bold text-[#0b1d3a] mt-1">
-                    {copy.madinahCityLabel} : {activeOption.madinahHotel[lang]}
-                  </div>
-                  <div className="text-xs font-semibold text-[#2c405e] mt-0.5">
-                    {copy.makkahCityLabel} : {activeOption.makkahHotel[lang]}
-                  </div>
-                </td>
-
-                {OMRA_RAJAB_ROOM_ORDER.map((roomId) => {
-                  const isCellSelected = selectedRoomType === roomId;
-                  return (
-                    <td key={roomId} className="py-3 px-3 text-center">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedRoomType(roomId)}
-                        className={`ggt-card-3d-select w-full py-2.5 px-3 rounded-xl border transition-all cursor-pointer ${
-                          isCellSelected
-                            ? 'bg-[#0b1d3a] text-[#fceda2] border-[#d1a847] shadow-sm font-bold'
-                            : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-400/75 font-semibold'
-                        }`}
-                      >
-                        <div className="text-xs font-bold">{copy.priceConfirmLabel}</div>
-                        <div
-                          className={`text-[10px] mt-0.5 ${
-                            isCellSelected ? 'text-[#d1a847]' : 'text-amber-800'
-                          }`}
-                        >
-                          {copy.priceStartingHint}
-                        </div>
-                      </button>
+              {OMRA_RAJAB_OPTIONS.map((opt) => {
+                const isRowActive = opt.id === selectedOptionId;
+                return (
+                  <tr
+                    key={opt.id}
+                    className={isRowActive ? 'bg-[#f5ede0]/70' : 'hover:bg-[#f5ede0]/45'}
+                  >
+                    <td className="py-4 px-5 align-top">
+                      <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#9a7220]">
+                        {opt.code[lang]}
+                      </div>
+                      <div className="text-xs font-bold text-[#0b1d3a] mt-1">
+                        {copy.madinahCityLabel} : {opt.madinahHotel[lang]}
+                        {opt.madinahMealNote && (
+                          <span className="ms-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold">
+                            {opt.madinahMealNote[lang]}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-semibold text-[#2c405e] mt-0.5">
+                        {copy.makkahCityLabel} : {opt.makkahHotel[lang]}
+                        {opt.makkahMealNote && (
+                          <span className="ms-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold">
+                            {opt.makkahMealNote[lang]}
+                          </span>
+                        )}
+                      </div>
                     </td>
-                  );
-                })}
-              </tr>
+
+                    {OMRA_RAJAB_ROOM_ORDER.map((roomId) => {
+                      const price = opt.pricesMad[roomId];
+                      if (price === null) {
+                        return (
+                          <td key={roomId} className="py-3 px-3 text-center">
+                            <div className="py-2.5 px-3 rounded-xl bg-slate-100 border border-slate-300 text-slate-500 text-xs font-semibold">
+                              {copy.unavailableLabel}
+                            </div>
+                          </td>
+                        );
+                      }
+
+                      const isCellSelected =
+                        selectedOptionId === opt.id && selectedRoomType === roomId;
+                      return (
+                        <td key={roomId} className="py-3 px-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleTableCellSelect(opt.id, roomId)}
+                            className={`ggt-card-3d-select w-full py-2.5 px-3 rounded-xl border transition-all cursor-pointer ${
+                              isCellSelected
+                                ? 'bg-[#0b1d3a] text-[#fceda2] border-[#d1a847] shadow-sm font-bold'
+                                : 'bg-white hover:bg-[#ede1ce] text-[#0b1d3a] border-[#d1a847]/45 font-semibold'
+                            }`}
+                          >
+                            <div className="font-serif-crest text-base tabular-nums">
+                              {formatMad(price)}
+                            </div>
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
             </tbody>
           </ProgramComparisonTable>
         </section>
 
         <ProgramDivider className="ggt-omra-raj-divider" />
 
-        {/* SECTION 4: INTERACTIVE STAY & ROOM SELECTION PANEL */}
+        {/* SECTION 3: ALL HOTEL OPTIONS STACKED VERTICALLY + ROOM SELECTION */}
         <section ref={optionsSectionRef} className="space-y-6 scroll-mt-28 sm:scroll-mt-36">
           <ProgramSectionHeading
             eyebrow={copy.optionsEyebrow}
@@ -327,93 +389,107 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
             headingClassName="ggt-omra-raj-heading"
           />
 
-          <ProgramSelectorPanel
-            eyebrow={activeOption.code[lang]}
-            title={activeOption.title[lang]}
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ProgramSelectorInfoCard
-                icon={Building2}
-                label={copy.madinahCityLabel}
-                value={activeOption.madinahHotel[lang]}
-              />
+          <div className="space-y-6">
+            {OMRA_RAJAB_OPTIONS.map((opt) => (
+              <ProgramSelectorPanel
+                key={opt.id}
+                eyebrow={opt.code[lang]}
+                title={opt.title[lang]}
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <ProgramSelectorInfoCard
+                    icon={Building2}
+                    label={copy.madinahCityLabel}
+                    value={opt.madinahHotel[lang]}
+                    badge={
+                      opt.madinahMealNote ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-950/90 text-emerald-200 border border-emerald-500/45">
+                          <Coffee className="w-3 h-3" />
+                          <span>{opt.madinahMealNote[lang]}</span>
+                        </span>
+                      ) : undefined
+                    }
+                  />
 
-              <ProgramSelectorInfoCard
-                icon={Building2}
-                label={copy.makkahCityLabel}
-                value={activeOption.makkahHotel[lang]}
-              />
-            </div>
+                  <ProgramSelectorInfoCard
+                    icon={Building2}
+                    label={copy.makkahCityLabel}
+                    value={opt.makkahHotel[lang]}
+                    badge={
+                      opt.makkahMealNote ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-950/90 text-emerald-200 border border-emerald-500/45">
+                          <Coffee className="w-3 h-3" />
+                          <span>{opt.makkahMealNote[lang]}</span>
+                        </span>
+                      ) : undefined
+                    }
+                  />
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {OMRA_RAJAB_ROOM_ORDER.map((roomId) => {
-                const isSelected = selectedRoomType === roomId;
-                const roomMeta = copy.roomLabels[roomId];
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {OMRA_RAJAB_ROOM_ORDER.map((roomId) => {
+                    const priceMad = opt.pricesMad[roomId];
+                    const isAvailable = priceMad !== null;
+                    const isSelected =
+                      isAvailable &&
+                      selectedOptionId === opt.id &&
+                      selectedRoomType === roomId;
+                    const roomMeta = copy.roomLabels[roomId];
 
-                return (
-                  <button
-                    key={roomId}
-                    type="button"
-                    onClick={() => setSelectedRoomType(roomId)}
-                    aria-pressed={isSelected}
-                    className={`ggt-card-3d-select text-start rounded-2xl p-5 flex flex-col justify-between gap-4 border-2 transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#d1a847] text-[#0b1d3a] border-[#fceda2] shadow-xl'
-                        : 'bg-[#0b1d3a] text-[#fcf9f2] border-[#d1a847]/45 hover:border-[#d1a847]'
-                    }`}
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-sm">{roomMeta.name}</span>
-                        <BedDouble
-                          className={`w-4 h-4 shrink-0 ${
-                            isSelected ? 'text-[#0b1d3a]' : 'text-[#d1a847]'
-                          }`}
-                        />
-                      </div>
-                      <div
-                        className={`text-xs ${
-                          isSelected ? 'text-[#0b1d3a]/80 font-medium' : 'text-slate-300'
-                        }`}
-                      >
-                        {roomMeta.capacity}
-                      </div>
-                    </div>
+                    if (!isAvailable) {
+                      return (
+                        <div
+                          key={roomId}
+                          aria-disabled="true"
+                          className="rounded-2xl bg-[#0b1d3a]/45 border border-slate-600/50 p-5 flex flex-col justify-between gap-3 opacity-80"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-bold text-slate-300">
+                                {roomMeta.name}
+                              </span>
+                              <XCircle className="w-4 h-4 text-slate-400 shrink-0" />
+                            </div>
+                            <div className="text-xs text-slate-400">{roomMeta.capacity}</div>
+                          </div>
 
-                    <div className="space-y-1.5">
-                      <div
-                        className={`font-serif-crest text-lg font-bold leading-snug flex items-center gap-1.5 ${
-                          isSelected ? 'text-[#0b1d3a]' : 'text-amber-300'
-                        }`}
-                      >
-                        <HelpCircle className="w-4 h-4 shrink-0" />
-                        <span>{copy.priceConfirmLabel}</span>
-                      </div>
-                      <p
-                        className={`text-[11px] leading-snug ${
-                          isSelected ? 'text-[#0b1d3a]/85 font-medium' : 'text-slate-300'
-                        }`}
-                      >
-                        {copy.roomRatesNotice}
-                      </p>
-                      <div
-                        className={`text-[11px] font-bold uppercase tracking-wider pt-1 ${
-                          isSelected ? 'text-[#0b1d3a]' : 'text-[#d1a847]'
-                        }`}
-                      >
-                        {isSelected ? copy.selectedRoomBtn : copy.selectRoomBtn}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </ProgramSelectorPanel>
+                          <div className="pt-2 border-t border-slate-700/60 space-y-1">
+                            <div className="text-sm font-bold text-amber-300 uppercase tracking-wider">
+                              {copy.unavailableLabel}
+                            </div>
+                            <div className="text-[11px] text-slate-300 leading-snug">
+                              {copy.unavailableDetail}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <ProgramSelectorChoiceCard
+                        key={roomId}
+                        title={roomMeta.name}
+                        subtitle={roomMeta.capacity}
+                        priceDisplay={formatMad(priceMad)}
+                        actionLabel={isSelected ? copy.selectedRoomBtn : copy.selectRoomBtn}
+                        isSelected={isSelected}
+                        onSelect={() => {
+                          setSelectedOptionId(opt.id);
+                          setSelectedRoomType(roomId);
+                        }}
+                        icon={BedDouble}
+                      />
+                    );
+                  })}
+                </div>
+              </ProgramSelectorPanel>
+            ))}
+          </div>
         </section>
 
         <ProgramDivider className="ggt-omra-raj-divider" />
 
-        {/* SECTION 5: STANDARDIZED INCLUSIONS ("Le prix comprend") */}
+        {/* SECTION 4: STANDARDIZED INCLUSIONS ("Le prix comprend") */}
         <ProgramInclusionsSection
           eyebrow={copy.inclusionsEyebrow}
           title={copy.inclusionsTitle}
@@ -427,13 +503,11 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
             title: item.title,
             detail: item.detail
           }))}
-          calloutTitle={copy.unprintedTitle}
-          calloutItems={copy.unprintedItems}
         />
 
         <ProgramDivider className="ggt-omra-raj-divider" />
 
-        {/* SECTION 6: REGISTRATION CONDITIONS + IMPORTANT NOTES */}
+        {/* SECTION 5: REGISTRATION CONDITIONS + IMPORTANT NOTES */}
         <ProgramConditionsNotesGrid
           conditionsEyebrow={copy.conditionsEyebrow}
           conditionsTitle={copy.conditionsTitle}
@@ -452,7 +526,7 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
           notesTitle={copy.notesTitle}
           notes={copy.notesList.map((note) => ({
             key: note.key,
-            icon: note.key === 'baggage' ? Luggage : Info,
+            icon: note.key === 'baggage' ? Luggage : Plane,
             title: note.title,
             detail: note.detail
           }))}
@@ -461,7 +535,7 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
 
         <ProgramDivider className="ggt-omra-raj-divider" />
 
-        {/* SECTION 7: WHATSAPP RESERVATION INQUIRY */}
+        {/* SECTION 6: WHATSAPP RESERVATION INQUIRY */}
         <ProgramBookingSection
           sectionRef={inquirySectionRef}
           sectionId="omra-rajab-inquiry"
@@ -479,18 +553,48 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
           readyEditBtn={copy.readyEditBtn}
           onEditInquiry={() => setInquiryReady(false)}
           readySummaryItems={[
+            { label: copy.formOptionLabel, value: activeOption.code[lang] },
             {
               label: copy.formRoomLabel,
               value: `${copy.roomLabels[selectedRoomType].name} · ${travelersCount} pers.`,
               accent: true
             },
-            { label: copy.quotePerPersonLabel, value: copy.quoteBaseRateValue }
+            ...(selectedRoomPriceMad !== null && groupSubtotalMad !== null
+              ? [
+                  {
+                    label: copy.quotePerPersonLabel,
+                    value: `${formatMad(selectedRoomPriceMad)} (${formatMad(groupSubtotalMad)})`,
+                    accent: true
+                  }
+                ]
+              : [])
           ]}
           whatsappHref={buildWhatsappInquiryUrl()}
           readyWhatsappBtn={copy.readyWhatsappBtn}
           onSubmit={handleSubmit}
           formSpecificChildren={
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label
+                  htmlFor={`${uid}-omra-raj-opt`}
+                  className="block text-xs font-bold uppercase tracking-[0.12em] text-[#0b1d3a] mb-1.5"
+                >
+                  {copy.formOptionLabel}
+                </label>
+                <select
+                  id={`${uid}-omra-raj-opt`}
+                  value={selectedOptionId}
+                  onChange={(e) => setSelectedOptionId(e.target.value as OmraRajabOptionId)}
+                  className="w-full bg-[#f5ede0]/80 border border-[#d1a847]/60 rounded-xl px-3.5 py-2.5 text-sm text-[#0b1d3a] focus:outline-none focus:border-[#0b1d3a]"
+                >
+                  {OMRA_RAJAB_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.code[lang]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label
                   htmlFor={`${uid}-omra-raj-room`}
@@ -504,11 +608,14 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
                   onChange={(e) => setSelectedRoomType(e.target.value as OmraRajabRoomType)}
                   className="w-full bg-[#f5ede0]/80 border border-[#d1a847]/60 rounded-xl px-3.5 py-2.5 text-sm text-[#0b1d3a] focus:outline-none focus:border-[#0b1d3a]"
                 >
-                  {OMRA_RAJAB_ROOM_ORDER.map((rt) => (
-                    <option key={rt} value={rt}>
-                      {copy.roomLabels[rt].name} ({copy.roomLabels[rt].capacity})
-                    </option>
-                  ))}
+                  {availableRoomsForSelectedOption.map((rt) => {
+                    const p = activeOption.pricesMad[rt];
+                    return (
+                      <option key={rt} value={rt}>
+                        {copy.roomLabels[rt].name} — {p !== null ? formatMad(p) : ''}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -551,25 +658,31 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
           quoteBoxRef={quoteBoxRef}
           quoteEyebrow={copy.quoteEyebrow}
           quoteTitle={copy.quoteTitle}
-          quoteSubtitle={`${copy.roomLabels[selectedRoomType].name} · ${travelersCount} pers.`}
+          quoteSubtitle={`${activeOption.code[lang]} · ${copy.roomLabels[selectedRoomType].name}`}
           quoteBodyChildren={
             <>
-              <ProgramQuoteRateBlock
-                perPersonLabel={copy.quotePerPersonLabel}
-                perPersonValue={copy.quoteBaseRateValue}
-                groupLabel={`${copy.formTravelersLabel} (${travelersCount})`}
-                groupValue={copy.priceConfirmLabel}
-              />
+              {selectedRoomPriceMad !== null && groupSubtotalMad !== null && (
+                <ProgramQuoteRateBlock
+                  perPersonLabel={copy.quotePerPersonLabel}
+                  perPersonValue={formatMad(selectedRoomPriceMad)}
+                  groupLabel={`${copy.quoteGroupSubtotalLabel} (${travelersCount})`}
+                  groupValue={formatMad(groupSubtotalMad)}
+                />
+              )}
 
               <ProgramQuoteRecapBox
                 title={copy.quoteHotelsRecapLabel}
                 lines={[
-                  `• ${activeOption.madinahHotel[lang]}`,
-                  `• ${activeOption.makkahHotel[lang]}`
+                  `• ${copy.madinahCityLabel} : ${activeOption.madinahHotel[lang]}${
+                    activeOption.madinahMealNote ? ` (${activeOption.madinahMealNote[lang]})` : ''
+                  }`,
+                  `• ${copy.makkahCityLabel} : ${activeOption.makkahHotel[lang]}${
+                    activeOption.makkahMealNote ? ` (${activeOption.makkahMealNote[lang]})` : ''
+                  }`
                 ]}
               />
 
-              <ProgramQuoteNoticeBox text={copy.quoteDatesNotice} />
+              <ProgramQuoteNoticeBox text={copy.quoteDatesNotice} variant="neutral" />
             </>
           }
           advisorLabel={copy.advisorLabel}
@@ -582,7 +695,7 @@ export const OmraRajabDetailPage: React.FC<OmraRajabDetailPageProps> = ({
           onJumpToHomePlanner={onJumpToHomePlanner}
         />
 
-        {/* SECTION 8: RETURN NAVIGATION */}
+        {/* SECTION 7: RETURN NAVIGATION */}
         <ProgramBottomNav
           backRoute={OMRA_RAJAB_BACK_ROUTE}
           backToCategoryLabel={copy.backToUmrahLabel}

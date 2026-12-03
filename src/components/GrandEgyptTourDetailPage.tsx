@@ -41,9 +41,7 @@ import { trackServiceSelection } from '../utils/analytics';
 import {
   pulseSelection3D,
   setupWindowPopScroll3D,
-  switchTabWithTimeline,
-  useReplayable3DPanel,
-  useSlidingTabIndicator
+  useReplayable3DPanel
 } from '../utils/tab3DMotion';
 import {
   ProgramBottomNav,
@@ -56,7 +54,6 @@ import {
   ProgramSelectorChoiceCard,
   ProgramSelectorInfoCard,
   ProgramSelectorPanel,
-  ProgramTabSwitcher,
   ProgramTopBar
 } from './programs/ProgramDetailPrimitives';
 import {
@@ -104,10 +101,6 @@ export const GrandEgyptTourDetailPage: React.FC<GrandEgyptTourDetailPageProps> =
   const pricingSectionRef = useRef<HTMLElement>(null);
   const optionsSectionRef = useRef<HTMLElement>(null);
   const formSectionRef = useRef<HTMLElement>(null);
-  const hotelTablistRef = useRef<HTMLDivElement>(null);
-  const hotelIndicatorRef = useRef<HTMLSpanElement>(null);
-  const hotelPanelRef = useRef<HTMLDivElement>(null);
-  const hotelSwitchTimelineRef = useRef<gsap.core.Tween | gsap.core.Timeline | null>(null);
   const quoteBoxRef = useRef<HTMLDivElement>(null);
   const inquiryReadyCardRef = useRef<HTMLDivElement>(null);
   const quoteMountedRef = useRef(false);
@@ -137,15 +130,6 @@ export const GrandEgyptTourDetailPage: React.FC<GrandEgyptTourDetailPageProps> =
     setFormErrors([]);
   }, [lang]);
 
-  useSlidingTabIndicator(hotelTablistRef, hotelIndicatorRef, selectedHotelId, [lang, isRtl]);
-
-  useReplayable3DPanel(hotelPanelRef, selectedHotelId, {
-    duration: 0.45,
-    staggerEach: 0.04,
-    yOffset: 10,
-    rotateXDeg: 3
-  });
-
   useReplayable3DPanel(inquiryReadyCardRef, inquiryReady, {
     enabled: inquiryReady,
     duration: 0.48,
@@ -161,15 +145,6 @@ export const GrandEgyptTourDetailPage: React.FC<GrandEgyptTourDetailPageProps> =
     }
     pulseSelection3D(quoteBoxRef.current);
   }, [selectedHotelId, selectedOccupancy, includeSingleSupplement, travelersCount]);
-
-  useEffect(() => {
-    return () => {
-      if (hotelSwitchTimelineRef.current) {
-        hotelSwitchTimelineRef.current.kill();
-        hotelSwitchTimelineRef.current = null;
-      }
-    };
-  }, []);
 
   useEffect(() => {
     if (location.hash === '#grand-egypt-inquiry-form' && formSectionRef.current) {
@@ -241,24 +216,11 @@ export const GrandEgyptTourDetailPage: React.FC<GrandEgyptTourDetailPageProps> =
     });
   }, [lang]);
 
-  const handleHotelSwitch = (hotelId: GrandEgyptHotelId) => {
-    if (hotelId === selectedHotelId) return;
-    switchTabWithTimeline({
-      outgoingEl: hotelPanelRef.current,
-      timelineRef: hotelSwitchTimelineRef,
-      onSwap: () => {
-        setSelectedHotelId(hotelId);
-      }
-    });
-  };
-
   const handleTableCellSelect = (
     hotelId: GrandEgyptHotelId,
     occupancy: GrandEgyptOccupancyId
   ) => {
-    if (hotelId !== selectedHotelId) {
-      handleHotelSwitch(hotelId);
-    }
+    setSelectedHotelId(hotelId);
     setSelectedOccupancy(occupancy);
     setInquiryReady(false);
   };
@@ -286,9 +248,9 @@ export const GrandEgyptTourDetailPage: React.FC<GrandEgyptTourDetailPageProps> =
 
     let priceLine = copy.onRequestLine;
     if (pricingEligibility.canQuotePublishedFare) {
-      priceLine = `${pricingEligibility.baseUsd} USD / personne (base 20+ pers., période standard)${
+      priceLine = `${pricingEligibility.baseUsd.toLocaleString('fr-FR')} USD / personne (base 20+ pers., période standard)${
         includeSingleSupplement
-          ? ` + Supplément single ${pricingEligibility.singleSuppUsd} USD`
+          ? ` + Supplément single ${pricingEligibility.singleSuppUsd.toLocaleString('fr-FR')} USD`
           : ''
       }`;
     } else if (pricingEligibility.reason === 'under_20_unpriced') {
@@ -590,87 +552,98 @@ export const GrandEgyptTourDetailPage: React.FC<GrandEgyptTourDetailPageProps> =
 
         <ProgramDivider />
 
-        {/* SECTION 3B: DARK INTERACTIVE HOTEL & OCCUPANCY SELECTOR PANEL */}
+        {/* SECTION 3B: ALL HOTEL OPTIONS STACKED VERTICALLY + OCCUPANCY SELECTOR */}
         <section ref={optionsSectionRef} className="space-y-6 scroll-mt-28 sm:scroll-mt-36">
           <ProgramSectionHeading
             eyebrow={copy.pricingEyebrow}
             title={copy.hotelChoiceLabel}
             subtitle={copy.regularPeriodValue}
-            rightSlot={
-              <ProgramTabSwitcher
-                tablistRef={hotelTablistRef}
-                indicatorRef={hotelIndicatorRef}
-                ariaLabel={copy.hotelChoiceLabel}
-                activeId={selectedHotelId}
-                onSelect={handleHotelSwitch}
-                options={GRAND_EGYPT_HOTELS.map((h) => ({
-                  id: h.id,
-                  label: h.name[lang]
-                }))}
-              />
-            }
           />
 
-          <ProgramSelectorPanel
-            panelRef={hotelPanelRef}
-            eyebrow={selectedHotel.tierLabel[lang]}
-            title={selectedHotel.name[lang]}
-            subtitle={`${copy.regularPeriodValue} · ${copy.arrivalDaysValue}`}
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ProgramSelectorInfoCard
-                icon={Calendar}
-                label={copy.regularPeriodLabel}
-                value={copy.regularPeriodValue}
-                subtext={copy.arrivalDaysValue}
-                warningText={`${copy.excludedPeriodsLabel}: ${copy.excludedPeriodsValue} (${copy.excludedPeriodsActionValue})`}
-              />
+          <div className="space-y-6">
+            {GRAND_EGYPT_HOTELS.map((hotel) => (
+              <ProgramSelectorPanel
+                key={hotel.id}
+                eyebrow={hotel.tierLabel[lang]}
+                title={hotel.name[lang]}
+                subtitle={`${copy.regularPeriodValue} · ${copy.arrivalDaysValue}`}
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <ProgramSelectorInfoCard
+                    icon={Calendar}
+                    label={copy.regularPeriodLabel}
+                    value={copy.regularPeriodValue}
+                    subtext={copy.arrivalDaysValue}
+                    warningText={`${copy.excludedPeriodsLabel}: ${copy.excludedPeriodsValue} (${copy.excludedPeriodsActionValue})`}
+                  />
 
-              <ProgramSelectorInfoCard
-                icon={Building2}
-                label={copy.singleSuppCol}
-                value={`+${selectedHotel.singleSupplementUsd.toLocaleString('fr-FR')} USD`}
-                subtext={copy.singleSuppDisclaimer}
-              />
-            </div>
+                  <ProgramSelectorInfoCard
+                    icon={Building2}
+                    label={copy.singleSuppCol}
+                    value={`+${hotel.singleSupplementUsd.toLocaleString('fr-FR')} USD`}
+                    subtext={copy.singleSuppDisclaimer}
+                  />
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <ProgramSelectorChoiceCard
-                title={copy.tripleOptionLabel}
-                subtitle={selectedHotel.name[lang]}
-                priceDisplay={`${selectedHotel.tripleUsd.toLocaleString('fr-FR')} USD`}
-                actionLabel={
-                  selectedOccupancy === 'triple' ? copy.selectedBtn : copy.selectBtn
-                }
-                isSelected={selectedOccupancy === 'triple'}
-                onSelect={() => setSelectedOccupancy('triple')}
-                icon={BedDouble}
-              />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <ProgramSelectorChoiceCard
+                    title={copy.tripleOptionLabel}
+                    subtitle={hotel.name[lang]}
+                    priceDisplay={`${hotel.tripleUsd.toLocaleString('fr-FR')} USD`}
+                    actionLabel={
+                      selectedHotelId === hotel.id && selectedOccupancy === 'triple'
+                        ? copy.selectedBtn
+                        : copy.selectBtn
+                    }
+                    isSelected={selectedHotelId === hotel.id && selectedOccupancy === 'triple'}
+                    onSelect={() => {
+                      setSelectedHotelId(hotel.id);
+                      setSelectedOccupancy('triple');
+                      setInquiryReady(false);
+                    }}
+                    icon={BedDouble}
+                  />
 
-              <ProgramSelectorChoiceCard
-                title={copy.doubleOptionLabel}
-                subtitle={selectedHotel.name[lang]}
-                priceDisplay={`${selectedHotel.doubleUsd.toLocaleString('fr-FR')} USD`}
-                actionLabel={
-                  selectedOccupancy === 'double' ? copy.selectedBtn : copy.selectBtn
-                }
-                isSelected={selectedOccupancy === 'double'}
-                onSelect={() => setSelectedOccupancy('double')}
-                icon={BedDouble}
-              />
+                  <ProgramSelectorChoiceCard
+                    title={copy.doubleOptionLabel}
+                    subtitle={hotel.name[lang]}
+                    priceDisplay={`${hotel.doubleUsd.toLocaleString('fr-FR')} USD`}
+                    actionLabel={
+                      selectedHotelId === hotel.id && selectedOccupancy === 'double'
+                        ? copy.selectedBtn
+                        : copy.selectBtn
+                    }
+                    isSelected={selectedHotelId === hotel.id && selectedOccupancy === 'double'}
+                    onSelect={() => {
+                      setSelectedHotelId(hotel.id);
+                      setSelectedOccupancy('double');
+                      setInquiryReady(false);
+                    }}
+                    icon={BedDouble}
+                  />
 
-              <ProgramSelectorChoiceCard
-                title={copy.singleSuppCol}
-                subtitle={copy.singleSupplementCheckLabel}
-                priceDisplay={`+${selectedHotel.singleSupplementUsd.toLocaleString('fr-FR')} USD`}
-                extraText={copy.singleSupplementCheckHint}
-                actionLabel={copy.singleSupplementCheckLabel}
-                isSelected={includeSingleSupplement}
-                onSelect={() => setIncludeSingleSupplement((prev) => !prev)}
-                icon={Info}
-              />
-            </div>
-          </ProgramSelectorPanel>
+                  <ProgramSelectorChoiceCard
+                    title={copy.singleSuppCol}
+                    subtitle={copy.singleSupplementCheckLabel}
+                    priceDisplay={`+${hotel.singleSupplementUsd.toLocaleString('fr-FR')} USD`}
+                    extraText={copy.singleSupplementCheckHint}
+                    actionLabel={copy.singleSupplementCheckLabel}
+                    isSelected={selectedHotelId === hotel.id && includeSingleSupplement}
+                    onSelect={() => {
+                      if (selectedHotelId === hotel.id) {
+                        setIncludeSingleSupplement((prev) => !prev);
+                      } else {
+                        setSelectedHotelId(hotel.id);
+                        setIncludeSingleSupplement(true);
+                      }
+                      setInquiryReady(false);
+                    }}
+                    icon={Info}
+                  />
+                </div>
+              </ProgramSelectorPanel>
+            ))}
+          </div>
         </section>
 
         <ProgramDivider />
@@ -766,7 +739,13 @@ export const GrandEgyptTourDetailPage: React.FC<GrandEgyptTourDetailPageProps> =
             {
               label: copy.quoteBoxTitle,
               value: pricingEligibility.canQuotePublishedFare
-                ? `${pricingEligibility.baseUsd} USD / pers.`
+                ? `${pricingEligibility.baseUsd.toLocaleString('fr-FR')} USD / ${
+                    lang === 'ar' ? 'للشخص' : lang === 'en' ? 'person' : 'pers.'
+                  }${
+                    includeSingleSupplement
+                      ? ` + ${pricingEligibility.singleSuppUsd.toLocaleString('fr-FR')} USD (${copy.singleSuppCol})`
+                      : ''
+                  }`
                 : pricingEligibility.reason === 'under_20_unpriced'
                 ? copy.under20UnpricedLine
                 : copy.onRequestLine,
@@ -982,14 +961,18 @@ export const GrandEgyptTourDetailPage: React.FC<GrandEgyptTourDetailPageProps> =
                       ? [
                           {
                             label: copy.singleSuppLine,
-                            value: `+${pricingEligibility.singleSuppUsd} USD`,
+                            value: `+${pricingEligibility.singleSuppUsd.toLocaleString('fr-FR')} USD`,
                             accent: true
                           }
                         ]
                       : [])
                   ]}
                   perPersonLabel={copy.baseFareLine}
-                  perPersonValue={`${pricingEligibility.baseUsd.toLocaleString('fr-FR')} USD`}
+                  perPersonValue={
+                    includeSingleSupplement
+                      ? `${pricingEligibility.baseUsd.toLocaleString('fr-FR')} USD + ${pricingEligibility.singleSuppUsd.toLocaleString('fr-FR')} USD`
+                      : `${pricingEligibility.baseUsd.toLocaleString('fr-FR')} USD`
+                  }
                 />
               ) : (
                 <ProgramQuoteNoticeBox

@@ -157,12 +157,13 @@ export const UmrahPackageSection: React.FC<UmrahPackageSectionProps> = ({
           startingPriceDisplay={rajabCopy.startingPriceDisplay}
           startingPriceScopeNote={rajabCopy.startingPriceScopeNote}
           infoBox1={{
-            label: chrome.durationLabel,
-            value: rajabCopy.durationSummary
+            label: chrome.datesLabel,
+            value: rajabCopy.datesSummary
           }}
           infoBox2={{
-            variant: 'warning',
-            value: rajabCopy.datesConfirmTag
+            variant: 'navy',
+            label: rajabCopy.flightsLabel,
+            value: rajabCopy.flightsSummary
           }}
           detailsTo={OMRA_RAJAB_ROUTE}
           detailsLabel={rajabCopy.viewDetailsBtn}

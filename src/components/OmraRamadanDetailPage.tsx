@@ -34,9 +34,7 @@ import { trackServiceSelection } from '../utils/analytics';
 import {
   pulseSelection3D,
   setupWindowPopScroll3D,
-  switchTabWithTimeline,
-  useReplayable3DPanel,
-  useSlidingTabIndicator
+  useReplayable3DPanel
 } from '../utils/tab3DMotion';
 import {
   ProgramBottomNav,
@@ -50,7 +48,6 @@ import {
   ProgramSelectorChoiceCard,
   ProgramSelectorInfoCard,
   ProgramSelectorPanel,
-  ProgramTabSwitcher,
   ProgramTopBar
 } from './programs/ProgramDetailPrimitives';
 import {
@@ -86,10 +83,6 @@ export const OmraRamadanDetailPage: React.FC<OmraRamadanDetailPageProps> = ({
   const pageRootRef = useRef<HTMLDivElement>(null);
   const optionsSectionRef = useRef<HTMLElement>(null);
   const inquirySectionRef = useRef<HTMLElement>(null);
-  const optionTablistRef = useRef<HTMLDivElement>(null);
-  const optionIndicatorRef = useRef<HTMLSpanElement>(null);
-  const optionPanelRef = useRef<HTMLDivElement>(null);
-  const optionSwitchTimelineRef = useRef<gsap.core.Tween | gsap.core.Timeline | null>(null);
   const quoteBoxRef = useRef<HTMLDivElement>(null);
   const readyCardRef = useRef<HTMLDivElement>(null);
   const quoteMountedRef = useRef(false);
@@ -148,15 +141,6 @@ export const OmraRamadanDetailPage: React.FC<OmraRamadanDetailPageProps> = ({
   const groupSubtotalMad =
     pricedAmountMad !== null ? pricedAmountMad * travelersCount : null;
 
-  useSlidingTabIndicator(optionTablistRef, optionIndicatorRef, selectedOptionId, [lang, isRtl]);
-
-  useReplayable3DPanel(optionPanelRef, selectedOptionId, {
-    duration: 0.45,
-    staggerEach: 0.04,
-    yOffset: 10,
-    rotateXDeg: 3
-  });
-
   useReplayable3DPanel(readyCardRef, inquiryReady, {
     enabled: inquiryReady,
     duration: 0.48,
@@ -173,15 +157,6 @@ export const OmraRamadanDetailPage: React.FC<OmraRamadanDetailPageProps> = ({
     pulseSelection3D(quoteBoxRef.current);
   }, [selectedOptionId, selectedRoomType, travelersCount]);
 
-  useEffect(() => {
-    return () => {
-      if (optionSwitchTimelineRef.current) {
-        optionSwitchTimelineRef.current.kill();
-        optionSwitchTimelineRef.current = null;
-      }
-    };
-  }, []);
-
   // 3D Window Pop-Out ScrollTrigger motion — smooth down and up
   useEffect(() => {
     const root = pageRootRef.current;
@@ -194,24 +169,11 @@ export const OmraRamadanDetailPage: React.FC<OmraRamadanDetailPageProps> = ({
     });
   }, [lang]);
 
-  const handleOptionSwitch = (nextOptId: OmraRamadanOptionId) => {
-    if (nextOptId === selectedOptionId) return;
-    switchTabWithTimeline({
-      outgoingEl: optionPanelRef.current,
-      timelineRef: optionSwitchTimelineRef,
-      onSwap: () => {
-        setSelectedOptionId(nextOptId);
-      }
-    });
-  };
-
   const handleTableCellSelect = (
     optId: OmraRamadanOptionId,
     roomId: OmraRamadanRoomType
   ) => {
-    if (optId !== selectedOptionId) {
-      handleOptionSwitch(optId);
-    }
+    setSelectedOptionId(optId);
     setSelectedRoomType(roomId);
   };
 
@@ -463,163 +425,164 @@ export const OmraRamadanDetailPage: React.FC<OmraRamadanDetailPageProps> = ({
 
         <ProgramDivider className="ggt-omra-ram-divider" />
 
-        {/* SECTION 3: THREE ACCOMMODATION OPTIONS (A, B, C) + VERIFIED MAD ROOM PRICING */}
+        {/* SECTION 3: ALL ACCOMMODATION OPTIONS STACKED VERTICALLY + ROOM PRICING */}
         <section ref={optionsSectionRef} className="space-y-6 scroll-mt-28 sm:scroll-mt-36">
           <ProgramSectionHeading
             eyebrow={copy.optionsEyebrow}
             title={copy.optionsTitle}
             subtitle={copy.optionsSubtitle}
             headingClassName="ggt-omra-ram-heading"
-            rightSlot={
-              <ProgramTabSwitcher
-                tablistRef={optionTablistRef}
-                indicatorRef={optionIndicatorRef}
-                ariaLabel={copy.optionsTitle}
-                activeId={selectedOptionId}
-                onSelect={handleOptionSwitch}
-                options={OMRA_RAMADAN_OPTIONS.map((opt) => ({
-                  id: opt.id,
-                  label: opt.code[lang]
-                }))}
-              />
-            }
           />
 
-          <ProgramSelectorPanel
-            panelRef={optionPanelRef}
-            eyebrow={activeOption.code[lang]}
-            title={activeOption.title[lang]}
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ProgramSelectorInfoCard
-                icon={Building2}
-                label={copy.madinahCityLabel}
-                value={activeOption.madinahHotel[lang]}
-                badge={
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-950/90 text-amber-200 border border-amber-500/45">
-                    <Coffee className="w-3 h-3" />
-                    <span>{activeOption.madinahMealNote[lang]}</span>
-                  </span>
-                }
-              />
-
-              <ProgramSelectorInfoCard
-                icon={Building2}
-                label={copy.makkahCityLabel}
-                value={activeOption.makkahHotel[lang]}
-                badge={
-                  activeOption.makkahDistanceNote ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#071429] text-[#fceda2] border border-[#d1a847]/55">
-                      <MapPin className="w-3 h-3 text-[#d1a847]" />
-                      <span>{activeOption.makkahDistanceNote[lang]}</span>
-                    </span>
-                  ) : undefined
-                }
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              {OMRA_RAMADAN_ROOM_ORDER.map((roomId) => {
-                const roomState = activeOption.rooms[roomId];
-                const roomMeta = copy.roomLabels[roomId];
-                const isSelected =
-                  roomState.kind !== 'not_offered' && selectedRoomType === roomId;
-
-                if (roomState.kind === 'not_offered') {
-                  return (
-                    <div
-                      key={roomId}
-                      aria-disabled="true"
-                      className="rounded-2xl bg-[#0b1d3a]/45 border border-slate-600/50 p-5 flex flex-col justify-between gap-3 opacity-80"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-bold text-slate-300">
-                            {roomMeta.name}
-                          </span>
-                          <XCircle className="w-4 h-4 text-slate-400 shrink-0" />
-                        </div>
-                        <div className="text-xs text-slate-400">{roomMeta.capacity}</div>
-                      </div>
-
-                      <div className="pt-2 border-t border-slate-700/60 space-y-1">
-                        <div className="text-sm font-bold text-amber-300 uppercase tracking-wider">
-                          {copy.notOfferedLabel}
-                        </div>
-                        <div className="text-[11px] text-slate-300 leading-snug">
-                          {copy.notOfferedDetail}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                }
-
-                if (roomState.kind === 'needs_confirmation') {
-                  return (
-                    <button
-                      key={roomId}
-                      type="button"
-                      onClick={() => setSelectedRoomType(roomId)}
-                      aria-pressed={isSelected}
-                      className={`ggt-card-3d-select text-start rounded-2xl p-5 flex flex-col justify-between gap-3 border-2 transition-colors cursor-pointer ${
-                        isSelected
-                          ? 'bg-amber-400 text-[#0b1d3a] border-amber-200 shadow-xl'
-                          : 'bg-amber-950/55 text-amber-100 border-amber-400/75 hover:border-amber-300'
-                      }`}
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-sm">{roomMeta.name}</span>
-                          <HelpCircle
-                            className={`w-4 h-4 shrink-0 ${
-                              isSelected ? 'text-[#0b1d3a]' : 'text-amber-300'
-                            }`}
-                          />
-                        </div>
-                        <div
-                          className={`text-xs ${
-                            isSelected ? 'text-[#0b1d3a]/85 font-medium' : 'text-amber-200'
-                          }`}
-                        >
-                          {roomMeta.capacity}
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <div
-                          className={`font-serif-crest text-lg font-bold leading-snug ${
-                            isSelected ? 'text-[#0b1d3a]' : 'text-amber-200'
-                          }`}
-                        >
-                          {copy.rateToConfirmLabel}
-                        </div>
-                        <p
-                          className={`text-[11px] leading-snug ${
-                            isSelected ? 'text-[#0b1d3a]/90 font-medium' : 'text-amber-100/90'
-                          }`}
-                        >
-                          {roomState.flagReason[lang]}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                }
-
-                return (
-                  <ProgramSelectorChoiceCard
-                    key={roomId}
-                    title={roomMeta.name}
-                    subtitle={roomMeta.capacity}
-                    priceDisplay={formatMad(roomState.amountMad)}
-                    actionLabel={isSelected ? copy.selectedRoomBtn : copy.selectRoomBtn}
-                    isSelected={isSelected}
-                    onSelect={() => setSelectedRoomType(roomId)}
-                    icon={BedDouble}
+          <div className="space-y-6">
+            {OMRA_RAMADAN_OPTIONS.map((opt) => (
+              <ProgramSelectorPanel
+                key={opt.id}
+                eyebrow={opt.code[lang]}
+                title={opt.title[lang]}
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <ProgramSelectorInfoCard
+                    icon={Building2}
+                    label={copy.madinahCityLabel}
+                    value={opt.madinahHotel[lang]}
+                    badge={
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-950/90 text-amber-200 border border-amber-500/45">
+                        <Coffee className="w-3 h-3" />
+                        <span>{opt.madinahMealNote[lang]}</span>
+                      </span>
+                    }
                   />
-                );
-              })}
-            </div>
-          </ProgramSelectorPanel>
+
+                  <ProgramSelectorInfoCard
+                    icon={Building2}
+                    label={copy.makkahCityLabel}
+                    value={opt.makkahHotel[lang]}
+                    badge={
+                      opt.makkahDistanceNote ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#071429] text-[#fceda2] border border-[#d1a847]/55">
+                          <MapPin className="w-3 h-3 text-[#d1a847]" />
+                          <span>{opt.makkahDistanceNote[lang]}</span>
+                        </span>
+                      ) : undefined
+                    }
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                  {OMRA_RAMADAN_ROOM_ORDER.map((roomId) => {
+                    const roomState = opt.rooms[roomId];
+                    const roomMeta = copy.roomLabels[roomId];
+                    const isSelected =
+                      roomState.kind !== 'not_offered' &&
+                      selectedOptionId === opt.id &&
+                      selectedRoomType === roomId;
+
+                    if (roomState.kind === 'not_offered') {
+                      return (
+                        <div
+                          key={roomId}
+                          aria-disabled="true"
+                          className="rounded-2xl bg-[#0b1d3a]/45 border border-slate-600/50 p-5 flex flex-col justify-between gap-3 opacity-80"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-bold text-slate-300">
+                                {roomMeta.name}
+                              </span>
+                              <XCircle className="w-4 h-4 text-slate-400 shrink-0" />
+                            </div>
+                            <div className="text-xs text-slate-400">{roomMeta.capacity}</div>
+                          </div>
+
+                          <div className="pt-2 border-t border-slate-700/60 space-y-1">
+                            <div className="text-sm font-bold text-amber-300 uppercase tracking-wider">
+                              {copy.notOfferedLabel}
+                            </div>
+                            <div className="text-[11px] text-slate-300 leading-snug">
+                              {copy.notOfferedDetail}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (roomState.kind === 'needs_confirmation') {
+                      return (
+                        <button
+                          key={roomId}
+                          type="button"
+                          onClick={() => {
+                            setSelectedOptionId(opt.id);
+                            setSelectedRoomType(roomId);
+                          }}
+                          aria-pressed={isSelected}
+                          className={`ggt-card-3d-select text-start rounded-2xl p-5 flex flex-col justify-between gap-3 border-2 transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'bg-amber-400 text-[#0b1d3a] border-amber-200 shadow-xl'
+                              : 'bg-amber-950/55 text-amber-100 border-amber-400/75 hover:border-amber-300'
+                          }`}
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-sm">{roomMeta.name}</span>
+                              <HelpCircle
+                                className={`w-4 h-4 shrink-0 ${
+                                  isSelected ? 'text-[#0b1d3a]' : 'text-amber-300'
+                                }`}
+                              />
+                            </div>
+                            <div
+                              className={`text-xs ${
+                                isSelected ? 'text-[#0b1d3a]/85 font-medium' : 'text-amber-200'
+                              }`}
+                            >
+                              {roomMeta.capacity}
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <div
+                              className={`font-serif-crest text-lg font-bold leading-snug ${
+                                isSelected ? 'text-[#0b1d3a]' : 'text-amber-200'
+                              }`}
+                            >
+                              {copy.rateToConfirmLabel}
+                            </div>
+                            <p
+                              className={`text-[11px] leading-snug ${
+                                isSelected
+                                  ? 'text-[#0b1d3a]/90 font-medium'
+                                  : 'text-amber-100/90'
+                              }`}
+                            >
+                              {roomState.flagReason[lang]}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <ProgramSelectorChoiceCard
+                        key={roomId}
+                        title={roomMeta.name}
+                        subtitle={roomMeta.capacity}
+                        priceDisplay={formatMad(roomState.amountMad)}
+                        actionLabel={isSelected ? copy.selectedRoomBtn : copy.selectRoomBtn}
+                        isSelected={isSelected}
+                        onSelect={() => {
+                          setSelectedOptionId(opt.id);
+                          setSelectedRoomType(roomId);
+                        }}
+                        icon={BedDouble}
+                      />
+                    );
+                  })}
+                </div>
+              </ProgramSelectorPanel>
+            ))}
+          </div>
         </section>
 
         <ProgramDivider className="ggt-omra-ram-divider" />

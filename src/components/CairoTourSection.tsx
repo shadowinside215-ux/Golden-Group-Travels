@@ -112,7 +112,9 @@ export const CairoTourSection: React.FC<CairoTourSectionProps> = ({ lang, isRtl 
         topBannerLabel={`${egyptCopy.destinationLine} · ${egyptCopy.durationLabel}`}
         summary={egyptCopy.cardSummary}
         startingFromLabel={egyptCopy.startingFromLabel}
-        startingPriceDisplay={`${egyptCopy.startingPriceDisplay} / pers.`}
+        startingPriceDisplay={`${egyptCopy.startingPriceDisplay} / ${
+          lang === 'ar' ? 'للشخص' : lang === 'en' ? 'person' : 'pers.'
+        }`}
         startingPriceScopeNote={egyptCopy.startingBasisNote}
         infoBox1={{
           label: egyptCopy.durationLabel,

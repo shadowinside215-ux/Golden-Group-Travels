@@ -51,7 +51,6 @@ import {
   ProgramSelectorChoiceCard,
   ProgramSelectorInfoCard,
   ProgramSelectorPanel,
-  ProgramTabSwitcher,
   ProgramTopBar
 } from './programs/ProgramDetailPrimitives';
 import {
@@ -81,10 +80,6 @@ export const IstanbulHolidayDetailPage: React.FC<IstanbulHolidayDetailPageProps>
   const hotelsSectionRef = useRef<HTMLElement>(null);
   const optionsSectionRef = useRef<HTMLElement>(null);
   const inquirySectionRef = useRef<HTMLElement>(null);
-  const hotelTablistRef = useRef<HTMLDivElement>(null);
-  const hotelIndicatorRef = useRef<HTMLSpanElement>(null);
-  const hotelPanelRef = useRef<HTMLDivElement>(null);
-  const hotelSwitchTimelineRef = useRef<gsap.core.Tween | gsap.core.Timeline | null>(null);
   const dayTablistRef = useRef<HTMLDivElement>(null);
   const dayIndicatorRef = useRef<HTMLSpanElement>(null);
   const dayPanelRef = useRef<HTMLDivElement>(null);
@@ -151,15 +146,7 @@ export const IstanbulHolidayDetailPage: React.FC<IstanbulHolidayDetailPageProps>
   const verifiedHotelPricePerPersonMad = selectedHotel.pricesMad[selectedRoomType];
   const verifiedBaseSubtotalMad = verifiedHotelPricePerPersonMad * travelersCount;
 
-  useSlidingTabIndicator(hotelTablistRef, hotelIndicatorRef, selectedHotelId, [lang, isRtl]);
   useSlidingTabIndicator(dayTablistRef, dayIndicatorRef, String(activeDayNumber), [lang, isRtl]);
-
-  useReplayable3DPanel(hotelPanelRef, selectedHotelId, {
-    duration: 0.45,
-    staggerEach: 0.04,
-    yOffset: 10,
-    rotateXDeg: 3
-  });
 
   useReplayable3DPanel(dayPanelRef, String(activeDayNumber), {
     duration: 0.44,
@@ -186,10 +173,6 @@ export const IstanbulHolidayDetailPage: React.FC<IstanbulHolidayDetailPageProps>
 
   useEffect(() => {
     return () => {
-      if (hotelSwitchTimelineRef.current) {
-        hotelSwitchTimelineRef.current.kill();
-        hotelSwitchTimelineRef.current = null;
-      }
       if (daySwitchTimelineRef.current) {
         daySwitchTimelineRef.current.kill();
         daySwitchTimelineRef.current = null;
@@ -210,21 +193,8 @@ export const IstanbulHolidayDetailPage: React.FC<IstanbulHolidayDetailPageProps>
     });
   }, [lang]);
 
-  const handleHotelSwitch = (hotelId: IstanbulHotelId) => {
-    if (hotelId === selectedHotelId) return;
-    switchTabWithTimeline({
-      outgoingEl: hotelPanelRef.current,
-      timelineRef: hotelSwitchTimelineRef,
-      onSwap: () => {
-        setSelectedHotelId(hotelId);
-      }
-    });
-  };
-
   const handleTableCellSelect = (hotelId: IstanbulHotelId, room: IstanbulRoomType) => {
-    if (hotelId !== selectedHotelId) {
-      handleHotelSwitch(hotelId);
-    }
+    setSelectedHotelId(hotelId);
     setSelectedRoomType(room);
     setInquiryReady(false);
   };
@@ -485,69 +455,65 @@ export const IstanbulHolidayDetailPage: React.FC<IstanbulHolidayDetailPageProps>
 
         <ProgramDivider />
 
-        {/* SECTION 3B: DARK INTERACTIVE HOTEL & ROOM SELECTOR PANEL */}
+        {/* SECTION 3B: ALL HOTEL OPTIONS STACKED VERTICALLY + ROOM SELECTOR */}
         <section ref={optionsSectionRef} className="space-y-6 scroll-mt-28 sm:scroll-mt-36">
           <ProgramSectionHeading
             eyebrow={copy.hotelsEyebrow}
             title={copy.formHotelLabel}
             subtitle={copy.hotelsSubtitle}
-            rightSlot={
-              <ProgramTabSwitcher
-                tablistRef={hotelTablistRef}
-                indicatorRef={hotelIndicatorRef}
-                ariaLabel={copy.formHotelLabel}
-                activeId={selectedHotelId}
-                onSelect={handleHotelSwitch}
-                options={ISTANBUL_HOTELS.map((h) => ({
-                  id: h.id,
-                  label: h.name[lang]
-                }))}
-              />
-            }
           />
 
-          <ProgramSelectorPanel
-            panelRef={hotelPanelRef}
-            eyebrow={selectedHotel.badge[lang]}
-            title={selectedHotel.name[lang]}
-            subtitle={`${selectedHotel.departureDateDisplay} → ${selectedHotel.returnDateDisplay[lang]}`}
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ProgramSelectorInfoCard
-                icon={Calendar}
-                label={copy.departureColLabel}
-                value={selectedHotel.departureDateDisplay}
-                subtext={copy.heroDepartureCity}
-              />
-
-              <ProgramSelectorInfoCard
-                icon={Building2}
-                label={copy.returnColLabel}
-                value={selectedHotel.returnDateDisplay[lang]}
-                warningText={selectedHotel.returnDateDiscrepancyNote?.[lang]}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {(['triple', 'double', 'single'] as const).map((rt) => {
-                const isSelected = selectedRoomType === rt;
-                return (
-                  <ProgramSelectorChoiceCard
-                    key={rt}
-                    title={roomLabel(rt)}
-                    subtitle={selectedHotel.name[lang]}
-                    priceDisplay={formatMad(selectedHotel.pricesMad[rt])}
-                    actionLabel={
-                      isSelected ? copy.selectedHotelBadge : copy.selectHotelAction
-                    }
-                    isSelected={isSelected}
-                    onSelect={() => setSelectedRoomType(rt)}
-                    icon={BedDouble}
+          <div className="space-y-6">
+            {ISTANBUL_HOTELS.map((hotel) => (
+              <ProgramSelectorPanel
+                key={hotel.id}
+                eyebrow={hotel.badge[lang]}
+                title={hotel.name[lang]}
+                subtitle={`${hotel.departureDateDisplay} → ${hotel.returnDateDisplay[lang]}`}
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <ProgramSelectorInfoCard
+                    icon={Calendar}
+                    label={copy.departureColLabel}
+                    value={hotel.departureDateDisplay}
+                    subtext={copy.heroDepartureCity}
                   />
-                );
-              })}
-            </div>
-          </ProgramSelectorPanel>
+
+                  <ProgramSelectorInfoCard
+                    icon={Building2}
+                    label={copy.returnColLabel}
+                    value={hotel.returnDateDisplay[lang]}
+                    warningText={hotel.returnDateDiscrepancyNote?.[lang]}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {(['triple', 'double', 'single'] as const).map((rt) => {
+                    const isSelected =
+                      selectedHotelId === hotel.id && selectedRoomType === rt;
+                    return (
+                      <ProgramSelectorChoiceCard
+                        key={rt}
+                        title={roomLabel(rt)}
+                        subtitle={hotel.name[lang]}
+                        priceDisplay={formatMad(hotel.pricesMad[rt])}
+                        actionLabel={
+                          isSelected ? copy.selectedHotelBadge : copy.selectHotelAction
+                        }
+                        isSelected={isSelected}
+                        onSelect={() => {
+                          setSelectedHotelId(hotel.id);
+                          setSelectedRoomType(rt);
+                          setInquiryReady(false);
+                        }}
+                        icon={BedDouble}
+                      />
+                    );
+                  })}
+                </div>
+              </ProgramSelectorPanel>
+            ))}
+          </div>
         </section>
 
         <ProgramDivider />

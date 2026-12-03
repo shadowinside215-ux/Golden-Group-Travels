@@ -35,9 +35,7 @@ import { trackServiceSelection } from '../utils/analytics';
 import {
   pulseSelection3D,
   setupWindowPopScroll3D,
-  switchTabWithTimeline,
-  useReplayable3DPanel,
-  useSlidingTabIndicator
+  useReplayable3DPanel
 } from '../utils/tab3DMotion';
 import {
   ProgramBottomNav,
@@ -51,7 +49,6 @@ import {
   ProgramSelectorChoiceCard,
   ProgramSelectorInfoCard,
   ProgramSelectorPanel,
-  ProgramTabSwitcher,
   ProgramTopBar
 } from './programs/ProgramDetailPrimitives';
 import {
@@ -90,10 +87,6 @@ export const OmraIstanbulDetailPage: React.FC<OmraIstanbulDetailPageProps> = ({
   const pageRootRef = useRef<HTMLDivElement>(null);
   const optionsSectionRef = useRef<HTMLElement>(null);
   const inquirySectionRef = useRef<HTMLElement>(null);
-  const optionTablistRef = useRef<HTMLDivElement>(null);
-  const optionIndicatorRef = useRef<HTMLSpanElement>(null);
-  const optionPanelRef = useRef<HTMLDivElement>(null);
-  const optionSwitchTimelineRef = useRef<gsap.core.Tween | gsap.core.Timeline | null>(null);
   const quoteBoxRef = useRef<HTMLDivElement>(null);
   const readyCardRef = useRef<HTMLDivElement>(null);
   const quoteMountedRef = useRef(false);
@@ -140,15 +133,6 @@ export const OmraIstanbulDetailPage: React.FC<OmraIstanbulDetailPageProps> = ({
   const selectedRoomPriceMad = activeOption.pricesMad[selectedRoomType];
   const groupSubtotalMad = selectedRoomPriceMad * travelersCount;
 
-  useSlidingTabIndicator(optionTablistRef, optionIndicatorRef, selectedOptionId, [lang, isRtl]);
-
-  useReplayable3DPanel(optionPanelRef, selectedOptionId, {
-    duration: 0.45,
-    staggerEach: 0.04,
-    yOffset: 10,
-    rotateXDeg: 3
-  });
-
   useReplayable3DPanel(readyCardRef, inquiryReady, {
     enabled: inquiryReady,
     duration: 0.48,
@@ -165,15 +149,6 @@ export const OmraIstanbulDetailPage: React.FC<OmraIstanbulDetailPageProps> = ({
     pulseSelection3D(quoteBoxRef.current);
   }, [selectedOptionId, selectedRoomType, travelersCount]);
 
-  useEffect(() => {
-    return () => {
-      if (optionSwitchTimelineRef.current) {
-        optionSwitchTimelineRef.current.kill();
-        optionSwitchTimelineRef.current = null;
-      }
-    };
-  }, []);
-
   // 3D Window Pop-Out ScrollTrigger motion — smooth down and up
   useEffect(() => {
     const root = pageRootRef.current;
@@ -186,24 +161,11 @@ export const OmraIstanbulDetailPage: React.FC<OmraIstanbulDetailPageProps> = ({
     });
   }, [lang]);
 
-  const handleOptionSwitch = (nextOptId: OmraIstanbulOptionId) => {
-    if (nextOptId === selectedOptionId) return;
-    switchTabWithTimeline({
-      outgoingEl: optionPanelRef.current,
-      timelineRef: optionSwitchTimelineRef,
-      onSwap: () => {
-        setSelectedOptionId(nextOptId);
-      }
-    });
-  };
-
   const handleTableCellSelect = (
     optId: OmraIstanbulOptionId,
     roomId: OmraIstanbulRoomType
   ) => {
-    if (optId !== selectedOptionId) {
-      handleOptionSwitch(optId);
-    }
+    setSelectedOptionId(optId);
     setSelectedRoomType(roomId);
   };
 
@@ -390,68 +352,63 @@ export const OmraIstanbulDetailPage: React.FC<OmraIstanbulDetailPageProps> = ({
 
         <ProgramDivider className="ggt-omra-ist-divider" />
 
-        {/* SECTION 4: INTERACTIVE OPTION SWITCHER + ROOM CARDS */}
+        {/* SECTION 4: ALL HOTEL OPTIONS STACKED VERTICALLY + ROOM CARDS */}
         <section ref={optionsSectionRef} className="space-y-6 scroll-mt-28 sm:scroll-mt-36">
           <ProgramSectionHeading
             eyebrow={copy.optionsEyebrow}
             title={copy.optionsTitle}
             subtitle={copy.optionsSubtitle}
             headingClassName="ggt-omra-ist-heading"
-            rightSlot={
-              <ProgramTabSwitcher
-                tablistRef={optionTablistRef}
-                indicatorRef={optionIndicatorRef}
-                ariaLabel={copy.optionsTitle}
-                activeId={selectedOptionId}
-                onSelect={handleOptionSwitch}
-                options={OMRA_ISTANBUL_OPTIONS.map((opt) => ({
-                  id: opt.id,
-                  label: opt.code[lang]
-                }))}
-              />
-            }
           />
 
-          <ProgramSelectorPanel
-            panelRef={optionPanelRef}
-            eyebrow={activeOption.code[lang]}
-            title={activeOption.title[lang]}
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ProgramSelectorInfoCard
-                icon={Building2}
-                label={copy.istanbulLabel}
-                value={activeOption.istanbulHotelNote[lang]}
-              />
-
-              <ProgramSelectorInfoCard
-                icon={Building2}
-                label={copy.holyCitiesLabel}
-                value={activeOption.holyCitiesHotelNote[lang]}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {OMRA_ISTANBUL_ROOM_ORDER.map((roomId) => {
-                const priceMad = activeOption.pricesMad[roomId];
-                const isSelected = selectedRoomType === roomId;
-                const roomMeta = copy.roomLabels[roomId];
-
-                return (
-                  <ProgramSelectorChoiceCard
-                    key={roomId}
-                    title={roomMeta.name}
-                    subtitle={roomMeta.capacity}
-                    priceDisplay={formatMad(priceMad)}
-                    actionLabel={isSelected ? copy.selectedRoomBtn : copy.selectRoomBtn}
-                    isSelected={isSelected}
-                    onSelect={() => setSelectedRoomType(roomId)}
-                    icon={BedDouble}
+          <div className="space-y-6">
+            {OMRA_ISTANBUL_OPTIONS.map((opt) => (
+              <ProgramSelectorPanel
+                key={opt.id}
+                eyebrow={opt.code[lang]}
+                title={opt.title[lang]}
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <ProgramSelectorInfoCard
+                    icon={Building2}
+                    label={copy.istanbulLabel}
+                    value={opt.istanbulHotelNote[lang]}
                   />
-                );
-              })}
-            </div>
-          </ProgramSelectorPanel>
+
+                  <ProgramSelectorInfoCard
+                    icon={Building2}
+                    label={copy.holyCitiesLabel}
+                    value={opt.holyCitiesHotelNote[lang]}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {OMRA_ISTANBUL_ROOM_ORDER.map((roomId) => {
+                    const priceMad = opt.pricesMad[roomId];
+                    const isSelected =
+                      selectedOptionId === opt.id && selectedRoomType === roomId;
+                    const roomMeta = copy.roomLabels[roomId];
+
+                    return (
+                      <ProgramSelectorChoiceCard
+                        key={roomId}
+                        title={roomMeta.name}
+                        subtitle={roomMeta.capacity}
+                        priceDisplay={formatMad(priceMad)}
+                        actionLabel={isSelected ? copy.selectedRoomBtn : copy.selectRoomBtn}
+                        isSelected={isSelected}
+                        onSelect={() => {
+                          setSelectedOptionId(opt.id);
+                          setSelectedRoomType(roomId);
+                        }}
+                        icon={BedDouble}
+                      />
+                    );
+                  })}
+                </div>
+              </ProgramSelectorPanel>
+            ))}
+          </div>
         </section>
 
         <ProgramDivider className="ggt-omra-ist-divider" />
