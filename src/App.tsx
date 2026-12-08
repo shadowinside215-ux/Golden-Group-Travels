@@ -195,7 +195,7 @@ export default function App() {
   const navCategoryLabels = SEARCH_ENGINE_PACKS[lang].categories;
 
   const activeNavCategory: SearchCategoryId | null = (() => {
-    const p = location.pathname;
+    const p = location.pathname.replace(/\/+$/, '') || '/';
     const directMatch = SEARCH_CATEGORY_ORDER.find(
       (catId) => SERVICE_CATEGORY_ROUTES[catId] === p
     );
@@ -232,13 +232,13 @@ export default function App() {
   useLayoutEffect(() => {
     const match = resolveHashDeepLinkRoute(location.hash);
     if (!match) return;
-    const expectedHash = `#${match.anchorId}`;
-    if (location.pathname !== match.targetPath || location.hash !== expectedHash) {
+    const normalizedPath = location.pathname.replace(/\/+$/, '') || '/';
+    if (normalizedPath !== match.targetPath || location.hash) {
       navigate(
         {
           pathname: match.targetPath,
           search: location.search,
-          hash: expectedHash
+          hash: ''
         },
         { replace: true }
       );
@@ -994,7 +994,7 @@ export default function App() {
             path="/holidays"
             element={
               <Navigate
-                to={{ pathname: '/sejours', search: location.search, hash: '#holidays' }}
+                to={{ pathname: '/sejours', search: location.search }}
                 replace
               />
             }
@@ -1181,8 +1181,7 @@ export default function App() {
                   hashDeepLink
                     ? {
                         pathname: hashDeepLink.targetPath,
-                        search: location.search,
-                        hash: `#${hashDeepLink.anchorId}`
+                        search: location.search
                       }
                     : '/'
                 }
