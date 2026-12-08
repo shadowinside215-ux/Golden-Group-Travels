@@ -9,7 +9,7 @@ export const CAIRO_TOUR_IMAGES = {
 } as const;
 
 export const CAIRO_TOUR_ROUTE = '/circuits-activites/le-pouls-charmant-du-caire';
-export const CAIRO_TOUR_TOURS_ROUTE = '/circuits-activites';
+export const CAIRO_TOUR_TOURS_ROUTE = '/sejours';
 
 export type CairoPricingPeriodId = 'regular' | 'special';
 export type CairoHotelId = 'pyramisa' | 'triumph' | 'steigenberger';
@@ -403,7 +403,7 @@ export const CAIRO_TOUR_COPY: Record<Language, CairoTourLocaleCopy> = {
     ],
     viewProgramCta: 'Voir le programme',
     requestReservationCta: 'Demander une réservation',
-    backToToursLabel: 'Retour aux circuits',
+    backToToursLabel: 'Retour aux séjours',
     backToHomeLabel: 'Retour à l’accueil',
     heroEyebrow: 'Circuit Organisé Officiel · Le Caire, Égypte',
     heroTagline:
@@ -637,7 +637,7 @@ export const CAIRO_TOUR_COPY: Record<Language, CairoTourLocaleCopy> = {
     ],
     viewProgramCta: 'عرض البرنامج الكامل',
     requestReservationCta: 'طلب حجز',
-    backToToursLabel: 'العودة إلى الجولات والأنشطة',
+    backToToursLabel: 'العودة إلى العطلات والرحلات',
     backToHomeLabel: 'العودة إلى الرئيسية',
     heroEyebrow: 'برنامج رسمي منظم · القاهرة، مصر',
     heroTagline:
@@ -834,7 +834,7 @@ export const CAIRO_TOUR_COPY: Record<Language, CairoTourLocaleCopy> = {
     ],
     viewProgramCta: 'View Program',
     requestReservationCta: 'Request Reservation',
-    backToToursLabel: 'Back to Tours & Activities',
+    backToToursLabel: 'Back to Holidays',
     backToHomeLabel: 'Back to Home',
     heroEyebrow: 'Official Organized Tour · Cairo, Egypt',
     heroTagline:
@@ -1028,7 +1028,7 @@ export const CAIRO_TOUR_COPY: Record<Language, CairoTourLocaleCopy> = {
     ],
     viewProgramCta: 'Ver el programa',
     requestReservationCta: 'Solicitar reserva',
-    backToToursLabel: 'Volver a circuitos y actividades',
+    backToToursLabel: 'Volver a vacaciones',
     backToHomeLabel: 'Volver al inicio',
     heroEyebrow: 'Circuito Oficial · El Cairo, Egipto',
     heroTagline:

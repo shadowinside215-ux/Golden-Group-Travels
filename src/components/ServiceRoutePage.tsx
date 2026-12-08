@@ -16,6 +16,7 @@ import { HERO_CATEGORY_ICONS } from './ServiceIcons';
 import { TravelSearchEngine } from './TravelSearchEngine';
 import { UmrahPackageSection } from './UmrahPackageSection';
 import { CairoTourSection } from './CairoTourSection';
+import { EgyptHolidaysSection } from './EgyptHolidaysSection';
 import { IstanbulHolidaySection } from './IstanbulHolidaySection';
 import { EuropeBeneluxHolidaySection } from './EuropeBeneluxHolidaySection';
 
@@ -467,6 +468,8 @@ export const ServiceRoutePage: React.FC<ServiceRoutePageProps> = ({
           </>
         ) : category === 'holidays' ? (
           <>
+            <EgyptHolidaysSection lang={lang} isRtl={isRtl} />
+            <div className="ggt-route-divider h-px w-full bg-gradient-to-r from-transparent via-[#c59b38]/65 to-transparent" />
             <IstanbulHolidaySection lang={lang} isRtl={isRtl} />
             <div className="ggt-route-divider h-px w-full bg-gradient-to-r from-transparent via-[#c59b38]/55 to-transparent" />
             <EuropeBeneluxHolidaySection lang={lang} isRtl={isRtl} />

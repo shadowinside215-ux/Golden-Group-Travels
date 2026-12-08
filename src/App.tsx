@@ -146,14 +146,15 @@ export default function App() {
     ) {
       return 'umrah';
     }
-    if (p === ISTANBUL_HOLIDAY_ROUTE || p === EUROPE_BENELUX_HOLIDAY_ROUTE) {
+    if (
+      p === ISTANBUL_HOLIDAY_ROUTE ||
+      p === EUROPE_BENELUX_HOLIDAY_ROUTE ||
+      p === CAIRO_TOUR_ROUTE ||
+      p === GRAND_EGYPT_TOUR_ROUTE
+    ) {
       return 'holidays';
     }
-    if (
-      p === CAIRO_TOUR_ROUTE ||
-      p === GRAND_EGYPT_TOUR_ROUTE ||
-      p === EGYPT_EXCURSIONS_ROUTE
-    ) {
+    if (p === EGYPT_EXCURSIONS_ROUTE) {
       return 'tours';
     }
     return null;

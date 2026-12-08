@@ -12,7 +12,7 @@ export const GRAND_EGYPT_TOUR_IMAGES = {
 } as const;
 
 export const GRAND_EGYPT_TOUR_ROUTE = '/circuits-activites/epopee-egyptienne';
-export const GRAND_EGYPT_TOURS_BACK_ROUTE = '/circuits-activites';
+export const GRAND_EGYPT_TOURS_BACK_ROUTE = '/sejours';
 
 export type GrandEgyptHotelId =
   | 'triumph-plaza'
@@ -393,7 +393,7 @@ export const GRAND_EGYPT_COPY: Record<Language, GrandEgyptTourCopy> = {
     cardFlightDistinction: 'Vols intérieurs inclus · Vols internationaux NON inclus',
     discoverBtn: 'Découvrir le circuit',
     reserveBtn: 'Demander une réservation',
-    backToTours: 'Retour aux circuits',
+    backToTours: 'Retour aux séjours',
     backToHome: 'Retour à l’accueil',
     heroEyebrow: 'Grand Circuit Officiel · Golden Group Travels',
     heroLead:
@@ -678,7 +678,7 @@ export const GRAND_EGYPT_COPY: Record<Language, GrandEgyptTourCopy> = {
     cardFlightDistinction: 'الطيران الداخلي مشمول · الطيران الدولي غير مشمول',
     discoverBtn: 'اكتشف البرنامج',
     reserveBtn: 'طلب حجز',
-    backToTours: 'العودة إلى الجولات والأنشطة',
+    backToTours: 'العودة إلى العطلات والرحلات',
     backToHome: 'العودة إلى الرئيسية',
     heroEyebrow: 'برنامج مصر الكبير الرسمي · جولدن جروب',
     heroLead:
@@ -915,7 +915,7 @@ export const GRAND_EGYPT_COPY: Record<Language, GrandEgyptTourCopy> = {
     cardFlightDistinction: 'Domestic flights included · International flights NOT included',
     discoverBtn: 'Discover Tour',
     reserveBtn: 'Request Reservation',
-    backToTours: 'Back to Tours & Activities',
+    backToTours: 'Back to Holidays',
     backToHome: 'Back to Home',
     heroEyebrow: 'Grand Official Tour · Golden Group Travels',
     heroLead:
@@ -1167,7 +1167,7 @@ export const GRAND_EGYPT_COPY: Record<Language, GrandEgyptTourCopy> = {
     cardFlightDistinction: 'Vuelos internos incluidos · Vuelos internacionales NO incluidos',
     discoverBtn: 'Descubrir el circuito',
     reserveBtn: 'Solicitar reserva',
-    backToTours: 'Volver a circuitos y actividades',
+    backToTours: 'Volver a vacaciones',
     backToHome: 'Volver al inicio',
     heroEyebrow: 'Gran Circuito Oficial · Golden Group Travels',
     heroLead:

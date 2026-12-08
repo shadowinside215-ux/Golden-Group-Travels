@@ -1,16 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { Calendar, MapPin, PlaneLanding, ShieldCheck } from 'lucide-react';
+import { Calendar, MapPin, ShieldCheck } from 'lucide-react';
 import { Language } from '../assets/destinations';
-import {
-  CAIRO_TOUR_COPY,
-  CAIRO_TOUR_IMAGES,
-  CAIRO_TOUR_ROUTE
-} from '../data/cairoTourData';
-import {
-  GRAND_EGYPT_COPY,
-  GRAND_EGYPT_TOUR_IMAGES,
-  GRAND_EGYPT_TOUR_ROUTE
-} from '../data/grandEgyptTourData';
+import { CAIRO_TOUR_COPY } from '../data/cairoTourData';
 import {
   EGYPT_EXCURSIONS_COPY,
   EGYPT_EXCURSIONS_IMAGES,
@@ -27,7 +18,6 @@ interface CairoTourSectionProps {
 export const CairoTourSection: React.FC<CairoTourSectionProps> = ({ lang, isRtl }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const copy = CAIRO_TOUR_COPY[lang];
-  const egyptCopy = GRAND_EGYPT_COPY[lang];
   const excursionsCopy = EGYPT_EXCURSIONS_COPY[lang];
 
   useEffect(() => {
@@ -67,72 +57,6 @@ export const CairoTourSection: React.FC<CairoTourSectionProps> = ({ lang, isRtl 
           <span>{copy.badgeDirectAgency}</span>
         </div>
       </div>
-
-      {/* Organized Cairo Tour Feature Card */}
-      <ProgramCard
-        className="ggt-cairo-showcase-card"
-        image={CAIRO_TOUR_IMAGES.hero}
-        imageAlt={`${copy.frenchTitle} — ${copy.destination}`}
-        fallbackGradient={CAIRO_TOUR_IMAGES.fallbackGradient}
-        badgeIcon={ShieldCheck}
-        badgeText={copy.badgeDirectAgency}
-        arabicTitle={copy.arabicTitle}
-        title={copy.frenchTitle}
-        topBannerLabel={`${copy.destination} · ${copy.duration}`}
-        summary={copy.cardSummary}
-        startingFromLabel={copy.startingFromLabel}
-        startingPriceDisplay={copy.startingPriceDisplay}
-        startingPriceScopeNote={copy.perPersonUsdNote}
-        infoBox1={{
-          label: copy.heroEyebrow,
-          value: copy.cardHighlights.join(' · ')
-        }}
-        infoBox2={{
-          variant: 'warning',
-          icon: PlaneLanding,
-          value: copy.flightsExcludedHeadline
-        }}
-        detailsTo={CAIRO_TOUR_ROUTE}
-        detailsLabel={copy.viewProgramCta}
-        bookingTo={`${CAIRO_TOUR_ROUTE}#cairo-inquiry-form`}
-        bookingLabel={copy.requestReservationCta}
-        isRtl={isRtl}
-      />
-
-      {/* Organized Grand Egypt Tour Feature Card */}
-      <ProgramCard
-        className="ggt-cairo-showcase-card"
-        image={GRAND_EGYPT_TOUR_IMAGES.hero}
-        imageAlt={`${egyptCopy.frenchFullTitle} — ${egyptCopy.routeStopsLine}`}
-        fallbackGradient={GRAND_EGYPT_TOUR_IMAGES.fallbackGradient}
-        badgeIcon={ShieldCheck}
-        badgeText={egyptCopy.routeStopsLine}
-        arabicTitle={egyptCopy.arabicTitle}
-        title={egyptCopy.cardShortTitle}
-        topBannerLabel={`${egyptCopy.destinationLine} · ${egyptCopy.durationLabel}`}
-        summary={egyptCopy.cardSummary}
-        startingFromLabel={egyptCopy.startingFromLabel}
-        startingPriceDisplay={`${egyptCopy.startingPriceDisplay} / ${
-          lang === 'ar' ? 'للشخص' : lang === 'en' ? 'person' : 'pers.'
-        }`}
-        startingPriceScopeNote={egyptCopy.startingBasisNote}
-        infoBox1={{
-          label: egyptCopy.durationLabel,
-          value: egyptCopy.stages
-            .map((stage) => `${stage.destinationTitle} (${stage.nightsBadge})`)
-            .join(' · ')
-        }}
-        infoBox2={{
-          variant: 'warning',
-          icon: PlaneLanding,
-          value: egyptCopy.cardFlightDistinction
-        }}
-        detailsTo={GRAND_EGYPT_TOUR_ROUTE}
-        detailsLabel={egyptCopy.discoverBtn}
-        bookingTo={`${GRAND_EGYPT_TOUR_ROUTE}#grand-egypt-inquiry-form`}
-        bookingLabel={egyptCopy.reserveBtn}
-        isRtl={isRtl}
-      />
 
       {/* Official Egypt Transfers & Excursions Card */}
       <ProgramCard
