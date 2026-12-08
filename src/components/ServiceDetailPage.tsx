@@ -189,6 +189,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
           fallbackGradient={media.fallbackGradient}
           aspectClass="h-[460px] sm:h-[520px] md:h-[560px]"
           variant="slow"
+          priority={true}
         >
           {/* Contrast Scrim */}
           <div

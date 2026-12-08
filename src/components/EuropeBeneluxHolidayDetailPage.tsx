@@ -572,6 +572,8 @@ export const EuropeBeneluxHolidayDetailPage: React.FC<
                       <img
                         src={hotel.image}
                         alt={`${hotel.hotelName} — ${hotel.city[lang]}`}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />

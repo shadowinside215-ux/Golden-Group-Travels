@@ -58,6 +58,7 @@ import {
 import { SERVICE_PAGE_CHROME } from './assets/servicePagesData';
 import { LANGUAGES, translations } from './i18n';
 import { trackPageView } from './utils/analytics';
+import { preloadPrimaryHeroImages } from './utils/heroPreload';
 import { prefersReducedMotion, pulseSelection3D, setupWindowPopScroll3D } from './utils/tab3DMotion';
 
 const WHATSAPP_PHONE_INTERNATIONAL = '212666484815';
@@ -101,8 +102,20 @@ export default function App() {
 
   // Splash plays only on direct entry to the homepage, never delaying dedicated service routes
   const [showSplash, setShowSplash] = useState(() => isHomeRoute);
+  const [heroMediaReady, setHeroMediaReady] = useState(() => !isHomeRoute);
   const [heroAnimationReady, setHeroAnimationReady] = useState(() => !isHomeRoute);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
+
+  // Immediately begin fetching & decoding the 3 primary hero images on homepage entry
+  useEffect(() => {
+    if (isHomeRoute) {
+      preloadPrimaryHeroImages();
+    }
+  }, [isHomeRoute]);
+
+  const handleHeroMediaReady = useCallback(() => {
+    setHeroMediaReady(true);
+  }, []);
 
   const handleSplashStartReveal = useCallback(() => {
     setHeroAnimationReady(true);
@@ -328,6 +341,7 @@ export default function App() {
     >
       {showSplash && (
         <BrandLoadingScreen
+          mediaReady={heroMediaReady}
           onStartReveal={handleSplashStartReveal}
           onFinished={handleSplashFinished}
         />
@@ -355,6 +369,7 @@ export default function App() {
         <CinematicPlaneStage
           lang={lang}
           readyToAnimate={heroAnimationReady}
+          onHeroMediaReady={handleHeroMediaReady}
           activeCategory={activatingCategory}
           onSelectCategory={handleHeroCategoryClick}
           onExploreBelow={() => scrollToId('services')}
@@ -423,6 +438,9 @@ export default function App() {
             <img
               src="/assets/aistudio/Golden_Group_Travel_Logo__1__824306ae.png"
               alt="Golden Group - Travel Services & Events"
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
               referrerPolicy="no-referrer"
               className="w-full h-full object-contain"
             />
@@ -1073,6 +1091,8 @@ export default function App() {
                 <img
                   src="/assets/aistudio/Golden_Group_Travel_Logo__1__824306ae.png"
                   alt="Golden Group - Travel Services & Events"
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-contain"
                 />

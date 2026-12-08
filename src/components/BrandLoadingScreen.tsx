@@ -1,29 +1,59 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { preloadPrimaryHeroImages } from '../utils/heroPreload';
 
 interface BrandLoadingScreenProps {
+  mediaReady?: boolean;
   onStartReveal: () => void;
   onFinished: () => void;
 }
 
 export const BrandLoadingScreen: React.FC<BrandLoadingScreenProps> = ({
+  mediaReady = true,
   onStartReveal,
   onFinished
 }) => {
   const [fadingOut, setFadingOut] = useState(false);
+  const [baseReady, setBaseReady] = useState(false);
+  const startTimeRef = useRef<number>(
+    typeof performance !== 'undefined' ? performance.now() : 0
+  );
+  const dismissedRef = useRef(false);
 
+  // Wait for fonts + decoded primary hero images in parallel while crest displays
+  useEffect(() => {
+    let cancelled = false;
+
+    const waitFonts =
+      typeof document !== 'undefined' && document.fonts?.ready
+        ? document.fonts.ready.catch(() => undefined)
+        : Promise.resolve();
+
+    const waitHeroImages = preloadPrimaryHeroImages().catch(() => undefined);
+
+    Promise.all([waitFonts, waitHeroImages]).then(() => {
+      if (!cancelled) {
+        setBaseReady(true);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Dismiss cleanly once both fonts/images AND WebGL hero textures are uploaded (or failsafe expires)
   useEffect(() => {
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let cancelled = false;
-    let dismissed = false;
     let fadeTimer = 0;
     let doneTimer = 0;
 
     const triggerDismiss = () => {
-      if (cancelled || dismissed) return;
-      dismissed = true;
+      if (cancelled || dismissedRef.current) return;
+      dismissedRef.current = true;
       setFadingOut(true);
       onStartReveal();
       doneTimer = window.setTimeout(() => {
@@ -31,23 +61,19 @@ export const BrandLoadingScreen: React.FC<BrandLoadingScreenProps> = ({
       }, reduced ? 120 : 520);
     };
 
-    const minDisplayMs = reduced ? 280 : 1450;
-    const startTime = performance.now();
+    const minDisplayMs = reduced ? 280 : 1250;
+    const maxFailsafeMs = reduced ? 600 : 3400;
 
-    const waitFonts =
-      typeof document !== 'undefined' && document.fonts?.ready
-        ? document.fonts.ready.catch(() => undefined)
-        : Promise.resolve();
-
-    waitFonts.then(() => {
-      if (cancelled || dismissed) return;
-      const elapsed = performance.now() - startTime;
+    if (baseReady && mediaReady) {
+      const elapsed = performance.now() - startTimeRef.current;
       const remaining = Math.max(0, minDisplayMs - elapsed);
       fadeTimer = window.setTimeout(triggerDismiss, remaining);
-    });
+    }
 
-    // Hard failsafe so the loading screen never stalls under any network condition
-    const failsafeTimer = window.setTimeout(triggerDismiss, reduced ? 450 : 2200);
+    // Hard failsafe so the loading screen never stalls even on offline/very slow networks
+    const elapsedNow = performance.now() - startTimeRef.current;
+    const failsafeRemaining = Math.max(80, maxFailsafeMs - elapsedNow);
+    const failsafeTimer = window.setTimeout(triggerDismiss, failsafeRemaining);
 
     return () => {
       cancelled = true;
@@ -55,12 +81,13 @@ export const BrandLoadingScreen: React.FC<BrandLoadingScreenProps> = ({
       window.clearTimeout(doneTimer);
       window.clearTimeout(failsafeTimer);
     };
-  }, [onStartReveal, onFinished]);
+  }, [baseReady, mediaReady, onStartReveal, onFinished]);
 
   const handleManualDismiss = (e: React.MouseEvent | React.PointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (fadingOut) return;
+    if (fadingOut || dismissedRef.current) return;
+    dismissedRef.current = true;
     setFadingOut(true);
     onStartReveal();
     window.setTimeout(onFinished, 480);
@@ -93,6 +120,9 @@ export const BrandLoadingScreen: React.FC<BrandLoadingScreenProps> = ({
           <img
             src="/assets/aistudio/Golden_Group_Travel_Logo__1__824306ae.png"
             alt="Golden Group - Travel Services & Events"
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
             referrerPolicy="no-referrer"
             className="w-full h-full object-contain rounded-2xl"
           />

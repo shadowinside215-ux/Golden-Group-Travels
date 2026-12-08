@@ -72,11 +72,17 @@ export const ProgramCard: React.FC<ProgramCardProps> = ({
         {/* Left 5-col photo panel with dark gradient scrim, top badge, and bottom title */}
         <div
           className="lg:col-span-5 relative min-h-[250px] sm:min-h-[290px] lg:min-h-full overflow-hidden"
-          style={fallbackGradient ? { background: fallbackGradient } : undefined}
+          style={{
+            background:
+              fallbackGradient ??
+              'linear-gradient(135deg, #0b1d3a 0%, #1c3d6e 55%, #b88b2e 100%)'
+          }}
         >
           <img
             src={image}
             alt={imageAlt}
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
           />

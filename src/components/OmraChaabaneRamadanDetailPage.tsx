@@ -315,10 +315,15 @@ export const OmraChaabaneRamadanDetailPage: React.FC<OmraChaabaneRamadanDetailPa
             </div>
 
             <div className="lg:col-span-5">
-              <div className="ggt-omra-cr-card rounded-2xl overflow-hidden border-2 border-[#d1a847]/65 shadow-md aspect-[16/10]">
+              <div
+                className="ggt-omra-cr-card rounded-2xl overflow-hidden border-2 border-[#d1a847]/65 shadow-md aspect-[16/10]"
+                style={{ background: OMRA_CHAABANE_IMAGES.fallbackGradient }}
+              >
                 <img
                   src={OMRA_CHAABANE_IMAGES.madinah}
                   alt={copy.madinahCityLabel}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />

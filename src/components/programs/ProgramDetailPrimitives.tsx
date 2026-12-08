@@ -219,11 +219,18 @@ export const ProgramHero: React.FC<ProgramHeroProps> = ({
         <div className="lg:col-span-5">
           <div
             className="relative rounded-2xl overflow-hidden border-2 border-[#d1a847]/75 shadow-[0_24px_56px_rgba(0,0,0,0.4)] aspect-[16/11]"
-            style={fallbackGradient ? { background: fallbackGradient } : undefined}
+            style={{
+              background:
+                fallbackGradient ??
+                'linear-gradient(135deg, #0b1d3a 0%, #1c3d6e 55%, #b88b2e 100%)'
+            }}
           >
             <img
               src={image}
               alt={imageAlt}
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
             />

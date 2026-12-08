@@ -387,10 +387,17 @@ export const EgyptExcursionsDetailPage: React.FC<EgyptExcursionsDetailPageProps>
                   }`}
                 >
                   <div>
-                    <div className="relative h-44 overflow-hidden">
+                    <div
+                      className="relative h-44 overflow-hidden"
+                      style={{
+                        background: 'linear-gradient(135deg, #0b1d3a 0%, #1c3d6e 55%, #b88b2e 100%)'
+                      }}
+                    >
                       <img
                         src={service.image}
                         alt={service.title[lang]}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
                       />

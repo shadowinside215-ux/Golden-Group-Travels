@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Compass } from 'lucide-react';
 
 interface AnimatedServiceMediaProps {
@@ -8,6 +8,7 @@ interface AnimatedServiceMediaProps {
   variant?: 'slow' | 'alt';
   aspectClass?: string;
   className?: string;
+  priority?: boolean;
   children?: React.ReactNode;
 }
 
@@ -18,9 +19,22 @@ export const AnimatedServiceMedia: React.FC<AnimatedServiceMediaProps> = ({
   variant = 'slow',
   aspectClass = 'aspect-[16/9]',
   className = '',
+  priority = false,
   children
 }) => {
+  const imgRef = useRef<HTMLImageElement>(null);
   const [imgBroken, setImgBroken] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+
+  useEffect(() => {
+    setImgBroken(false);
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setImgLoaded(true);
+    } else {
+      setImgLoaded(false);
+    }
+  }, [src]);
 
   return (
     <div
@@ -29,13 +43,18 @@ export const AnimatedServiceMedia: React.FC<AnimatedServiceMediaProps> = ({
     >
       {!imgBroken ? (
         <img
+          ref={imgRef}
           src={src}
           alt={alt}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          fetchPriority={priority ? 'high' : 'auto'}
           referrerPolicy="no-referrer"
+          onLoad={() => setImgLoaded(true)}
           onError={() => setImgBroken(true)}
-          className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.06] ${
-            variant === 'alt' ? 'animate-kenburns-alt' : 'animate-kenburns-slow'
-          }`}
+          className={`w-full h-full object-cover transition-[transform,opacity] duration-700 group-hover:scale-[1.06] ${
+            imgLoaded ? 'opacity-100' : 'opacity-0'
+          } ${variant === 'alt' ? 'animate-kenburns-alt' : 'animate-kenburns-slow'}`}
         />
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center p-6 text-[#f5ede0]">

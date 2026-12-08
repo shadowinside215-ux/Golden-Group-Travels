@@ -433,11 +433,17 @@ export const ServiceRoutePage: React.FC<ServiceRoutePageProps> = ({
       </div>
 
       {/* Focused Service Hero Header with Exact Matching Hero Icon */}
-      <section className="relative overflow-hidden bg-[#071429] text-[#f5ede0] border-b border-[#d1a847]/55">
+      <section
+        className="relative overflow-hidden bg-[#071429] text-[#f5ede0] border-b border-[#d1a847]/55"
+        style={{ background: themeMedia.fallbackGradient }}
+      >
         <img
           src={themeMedia.image}
           alt={categoryMeta.tabLabel}
           aria-hidden="true"
+          loading="eager"
+          decoding="async"
+          fetchPriority="high"
           className="absolute inset-0 w-full h-full object-cover opacity-25"
         />
         <div

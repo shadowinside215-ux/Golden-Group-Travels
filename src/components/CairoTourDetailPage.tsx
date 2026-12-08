@@ -462,6 +462,8 @@ export const CairoTourDetailPage: React.FC<CairoTourDetailPageProps> = ({
               <img
                 src={CAIRO_TOUR_IMAGES.heritage}
                 alt="Khan El Khalili & Rue Al-Muizz — Le Caire"
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />

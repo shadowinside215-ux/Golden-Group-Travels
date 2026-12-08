@@ -111,9 +111,12 @@
     </script>
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-    <meta http-equiv="Pragma" content="no-cache" />
-    <meta http-equiv="Expires" content="0" />
+    <link
+      rel="preload"
+      as="image"
+      href="/assets/aistudio/Golden_Group_Travel_Logo__1__824306ae.png"
+      fetchpriority="high"
+    />
     <title>Golden Group Travels | Your Next Journey Starts Here</title>
     <meta
       name="description"
@@ -153,14 +156,23 @@
       gtag('js', new Date());
       gtag('config', 'G-453M4XZZCQ', { send_page_view: true });
     </script>
-    <!-- Travelpayouts Drive (trs=603176) -->
+    <!-- Travelpayouts Drive (trs=603176) deferred after window load so hero images get full bandwidth -->
     <script data-noptimize="1" data-cfasync="false" data-wpfc-render="false">
       (function () {
-        var script = document.createElement('script');
-        script.async = true;
-        script.src = 'https://tpembars.com/NjAzMTc2.js?t=603176';
-        script.onerror = function () {};
-        document.head.appendChild(script);
+        var loadTpDrive = function () {
+          var script = document.createElement('script');
+          script.async = true;
+          script.src = 'https://tpembars.com/NjAzMTc2.js?t=603176';
+          script.onerror = function () {};
+          document.head.appendChild(script);
+        };
+        if (document.readyState === 'complete') {
+          window.setTimeout(loadTpDrive, 1200);
+        } else {
+          window.addEventListener('load', function () {
+            window.setTimeout(loadTpDrive, 1200);
+          }, { once: true });
+        }
       })();
     </script>
   </head>

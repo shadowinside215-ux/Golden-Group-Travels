@@ -30,6 +30,7 @@ function detectSoftwareGl(): boolean {
 interface CinematicPlaneStageProps {
   lang: Language;
   readyToAnimate?: boolean;
+  onHeroMediaReady?: () => void;
   activeCategory: SearchCategoryId | null;
   onSelectCategory: (category: SearchCategoryId) => void;
   onExploreBelow: () => void;
@@ -38,6 +39,7 @@ interface CinematicPlaneStageProps {
 export const CinematicPlaneStage: React.FC<CinematicPlaneStageProps> = ({
   lang,
   readyToAnimate = true,
+  onHeroMediaReady,
   activeCategory,
   onSelectCategory,
   onExploreBelow
@@ -51,7 +53,10 @@ export const CinematicPlaneStage: React.FC<CinematicPlaneStageProps> = ({
 
   const readyToAnimateRef = useRef(readyToAnimate);
   readyToAnimateRef.current = readyToAnimate;
+  const onHeroMediaReadyRef = useRef(onHeroMediaReady);
+  onHeroMediaReadyRef.current = onHeroMediaReady;
   const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const isSlideLoadedRef = useRef<(idx: number) => boolean>(() => true);
 
   const autoSlideStateRef = useRef({
     currIdx: 0,
@@ -78,8 +83,11 @@ export const CinematicPlaneStage: React.FC<CinematicPlaneStageProps> = ({
 
     const pickNextRandomCity = () => {
       const curr = autoSlideStateRef.current.currIdx;
-      const pool = WORLD_CITY_SLIDES.map((_, i) => i).filter((i) => i !== curr);
-      const chosenNext = pool[Math.floor(Math.random() * pool.length)] ?? 0;
+      const loadedPool = WORLD_CITY_SLIDES.map((_, i) => i).filter(
+        (i) => i !== curr && isSlideLoadedRef.current(i)
+      );
+      if (loadedPool.length === 0) return;
+      const chosenNext = loadedPool[Math.floor(Math.random() * loadedPool.length)] ?? 0;
 
       autoSlideStateRef.current.nextIdx = chosenNext;
       autoSlideStateRef.current.mix = 0;
@@ -127,6 +135,7 @@ export const CinematicPlaneStage: React.FC<CinematicPlaneStageProps> = ({
       });
     } catch {
       setWebglReady(false);
+      onHeroMediaReadyRef.current?.();
       return;
     }
 
@@ -184,6 +193,12 @@ export const CinematicPlaneStage: React.FC<CinematicPlaneStageProps> = ({
 
     const diorama = createDestinationDiorama(maxAniso);
     scene.add(diorama.group);
+    isSlideLoadedRef.current = diorama.isSlideLoaded;
+    diorama.primaryReadyPromise.then(() => {
+      if (!disposed) {
+        onHeroMediaReadyRef.current?.();
+      }
+    });
 
     const computeStageBounds = (camZ = 11.5) => {
       const w = Math.max(1, mount.clientWidth);
@@ -584,6 +599,9 @@ export const CinematicPlaneStage: React.FC<CinematicPlaneStageProps> = ({
             <img
               src="/assets/aistudio/Golden_Group_Travel_Logo__1__824306ae.png"
               alt="Golden Group - Travel Services & Events"
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
               referrerPolicy="no-referrer"
               className="w-full h-full object-contain"
             />

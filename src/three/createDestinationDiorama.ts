@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import { WORLD_CITY_SLIDES } from '../assets/destinations';
+import {
+  PRIMARY_HERO_SLIDE_INDICES,
+  SECONDARY_HERO_SLIDE_INDICES,
+  getCachedImage,
+  loadDecodedImage
+} from '../utils/heroPreload';
 
 export interface DestinationDioramaRig {
   group: THREE.Group;
@@ -13,7 +19,59 @@ export interface DestinationDioramaRig {
     delta: number
   ) => void;
   setStageSpan: (width: number, height: number) => void;
+  isSlideLoaded: (index: number) => boolean;
+  primaryReadyPromise: Promise<void>;
   dispose: () => void;
+}
+
+const SLIDE_PALETTES: [string, string, string][] = [
+  ['#163b63', '#4f86a8', '#e8d4a6'], // Swiss Alps: alpine sky -> turquoise glacier -> sunlit gold
+  ['#1a2748', '#7d4f60', '#e5b87b'], // Paris: twilight blue -> rose dusk -> golden glow
+  ['#0f1f3d', '#3e4259', '#d8a64d'], // Makkah: night navy -> warm stone -> sacred gold
+  ['#133357', '#4a6b8a', '#deb26d'], // Istanbul: Bosphorus blue -> evening haze -> sunset gold
+  ['#124f73', '#2d8aa6', '#ead6a8'], // Mediterranean: azure sky -> turquoise sea -> warm coast
+  ['#162f52', '#527394', '#e3b566']  // Dubai: twilight marina -> emerald teal -> golden skyline
+];
+
+/**
+ * Generates an instant (0ms network) warm scenic sky/horizon texture so WebGL
+ * NEVER renders a black rectangle while a photograph is downloading.
+ */
+function createWarmHorizonPlaceholderTexture(slideIndex: number): THREE.CanvasTexture {
+  const [topColor, midColor, lowColor] =
+    SLIDE_PALETTES[slideIndex % SLIDE_PALETTES.length] ?? SLIDE_PALETTES[0];
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 36;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0.0, topColor);
+    grad.addColorStop(0.54, midColor);
+    grad.addColorStop(1.0, lowColor);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const glow = ctx.createRadialGradient(
+      canvas.width * 0.5,
+      canvas.height * 0.62,
+      2,
+      canvas.width * 0.5,
+      canvas.height * 0.62,
+      canvas.width * 0.6
+    );
+    glow.addColorStop(0, 'rgba(252, 237, 162, 0.34)');
+    glow.addColorStop(1, 'rgba(252, 237, 162, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 function createSoftCloudTexture(): THREE.CanvasTexture {
@@ -143,26 +201,39 @@ export function createDestinationDiorama(maxAnisotropy: number): DestinationDior
   const group = new THREE.Group();
   group.name = 'DestinationsDiorama';
 
-  const loader = new THREE.TextureLoader();
-  const loadTex = (url: string) => {
-    const tex = loader.load(url);
+  let isDisposed = false;
+
+  const createImageTexture = (img: HTMLImageElement): THREE.Texture => {
+    const tex = new THREE.Texture(img);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = maxAnisotropy;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = true;
+    tex.needsUpdate = true;
     return tex;
   };
 
-  // Load all 6 world city slide textures upfront in parallel
-  const cityTextures = WORLD_CITY_SLIDES.map((slide) => loadTex(slide.image));
-  const texAlps = cityTextures[0];
-  const texMakkah = cityTextures[2];
-  const texMed = cityTextures[4];
+  // Start immediately with either already-decoded cached images or warm scenic placeholders (NEVER black)
+  const slideLoadedFlags: boolean[] = WORLD_CITY_SLIDES.map(() => false);
+  const cityTextures: THREE.Texture[] = WORLD_CITY_SLIDES.map((slide, idx) => {
+    const cached = getCachedImage(slide.image);
+    if (cached) {
+      slideLoadedFlags[idx] = true;
+      return createImageTexture(cached);
+    }
+    return createWarmHorizonPlaceholderTexture(idx);
+  });
+
   const cloudTex = createSoftCloudTexture();
 
   // 1. Main Panorama Backdrop Curtain behind the paper
   const backdropGeo = new THREE.PlaneGeometry(1, 1, 48, 24);
-  const backdropMat = createLandscapeBlendMaterial(texAlps, texMakkah, texMed);
+  const backdropMat = createLandscapeBlendMaterial(
+    cityTextures[0],
+    cityTextures[2],
+    cityTextures[4]
+  );
   const backdropMesh = new THREE.Mesh(backdropGeo, backdropMat);
   backdropMesh.position.set(0, 0, -4.4);
   group.add(backdropMesh);
@@ -202,9 +273,54 @@ export function createDestinationDiorama(maxAnisotropy: number): DestinationDior
     return { mesh, geo: cardGeo, mat: cardMat };
   };
 
-  const medLayer = makeParallaxCard(texMed, -3.5, -1.65, -2.9);
-  const makkahLayer = makeParallaxCard(texMakkah, 3.5, -1.6, -2.7);
-  const alpsLayer = makeParallaxCard(texAlps, 0.0, 1.15, -3.3);
+  const medLayer = makeParallaxCard(cityTextures[4], -3.5, -1.65, -2.9);
+  const makkahLayer = makeParallaxCard(cityTextures[2], 3.5, -1.6, -2.7);
+  const alpsLayer = makeParallaxCard(cityTextures[0], 0.0, 1.15, -3.3);
+
+  const applySlideTexture = (idx: number, img: HTMLImageElement) => {
+    if (isDisposed) return;
+    const prevTex = cityTextures[idx];
+    const nextTex = createImageTexture(img);
+    cityTextures[idx] = nextTex;
+    slideLoadedFlags[idx] = true;
+
+    if (idx === 0) {
+      backdropMat.uniforms.uTexAlps.value = nextTex;
+      alpsLayer.mat.uniforms.uMap.value = nextTex;
+    } else if (idx === 2) {
+      backdropMat.uniforms.uTexMakkah.value = nextTex;
+      makkahLayer.mat.uniforms.uMap.value = nextTex;
+    } else if (idx === 4) {
+      backdropMat.uniforms.uTexMed.value = nextTex;
+      medLayer.mat.uniforms.uMap.value = nextTex;
+    }
+
+    if (prevTex && prevTex !== nextTex) {
+      prevTex.dispose();
+    }
+  };
+
+  // Load the 3 primary triptych scenes FIRST at high priority, then load the remaining 3 city slides
+  const primaryPromises = PRIMARY_HERO_SLIDE_INDICES.map((idx) => {
+    if (slideLoadedFlags[idx]) return Promise.resolve();
+    const url = WORLD_CITY_SLIDES[idx]?.image;
+    if (!url) return Promise.resolve();
+    return loadDecodedImage(url, 'high')
+      .then((img) => applySlideTexture(idx, img))
+      .catch(() => undefined);
+  });
+
+  const primaryReadyPromise = Promise.all(primaryPromises).then(() => {
+    if (isDisposed) return;
+    SECONDARY_HERO_SLIDE_INDICES.forEach((idx) => {
+      if (slideLoadedFlags[idx]) return;
+      const url = WORLD_CITY_SLIDES[idx]?.image;
+      if (!url) return;
+      loadDecodedImage(url, 'low')
+        .then((img) => applySlideTexture(idx, img))
+        .catch(() => undefined);
+    });
+  });
 
   // 3. Instanced Volumetric Cloud Puffs between landscapes & paper
   const cloudCount = 34;
@@ -261,6 +377,8 @@ export function createDestinationDiorama(maxAnisotropy: number): DestinationDior
 
   return {
     group,
+    primaryReadyPromise,
+    isSlideLoaded: (index: number) => Boolean(slideLoadedFlags[index]),
     update: (time, revealProgress, autoCurrIdx, autoNextIdx, autoMix, autoActive, delta) => {
       const dt = Math.min(0.05, Math.max(0.001, delta));
       smoothAutoActive = THREE.MathUtils.damp(smoothAutoActive, autoActive, 2.2, dt);
@@ -318,6 +436,7 @@ export function createDestinationDiorama(maxAnisotropy: number): DestinationDior
       alpsLayer.mesh.position.set(0, height * 0.16, -3.3);
     },
     dispose: () => {
+      isDisposed = true;
       backdropGeo.dispose();
       backdropMat.dispose();
       [medLayer, makkahLayer, alpsLayer].forEach((l) => {
