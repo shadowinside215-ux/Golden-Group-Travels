@@ -465,6 +465,25 @@ export const ServiceRoutePage: React.FC<ServiceRoutePageProps> = ({
               embeddedOnServicePage
             />
           </>
+        ) : category === 'holidays' ? (
+          <>
+            <IstanbulHolidaySection lang={lang} isRtl={isRtl} />
+            <div className="ggt-route-divider h-px w-full bg-gradient-to-r from-transparent via-[#c59b38]/55 to-transparent" />
+            <EuropeBeneluxHolidaySection lang={lang} isRtl={isRtl} />
+            <div className="ggt-route-divider h-px w-full bg-gradient-to-r from-transparent via-[#c59b38]/65 to-transparent" />
+            <TravelSearchEngine
+              key={`route-engine-${category}`}
+              lang={lang}
+              isRtl={isRtl}
+              activeCategory={category}
+              onCategoryChange={() => {}}
+              onJumpToPlanner={onJumpToHomePlanner}
+              whatsappInternational={whatsappInternational}
+              displayPhone={displayPhone}
+              visibleCategories={[category]}
+              embeddedOnServicePage
+            />
+          </>
         ) : (
           <TravelSearchEngine
             key={`route-engine-${category}`}
@@ -478,16 +497,6 @@ export const ServiceRoutePage: React.FC<ServiceRoutePageProps> = ({
             visibleCategories={[category]}
             embeddedOnServicePage
           />
-        )}
-
-        {/* Official Company-Operated Séjours Showcase for /sejours */}
-        {category === 'holidays' && (
-          <>
-            <div className="ggt-route-divider h-px w-full bg-gradient-to-r from-transparent via-[#c59b38]/65 to-transparent" />
-            <IstanbulHolidaySection lang={lang} isRtl={isRtl} />
-            <div className="ggt-route-divider h-px w-full bg-gradient-to-r from-transparent via-[#c59b38]/55 to-transparent" />
-            <EuropeBeneluxHolidaySection lang={lang} isRtl={isRtl} />
-          </>
         )}
 
         {/* Supporting Editorial Cards exclusively for Séjours (/sejours) without fake packages */}
