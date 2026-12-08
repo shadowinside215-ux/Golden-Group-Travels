@@ -78,10 +78,67 @@ const WhatsAppIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
   </svg>
 );
 
+interface HashDeepLinkTarget {
+  targetPath: string;
+  anchorId: string;
+}
+
+function normalizeHashAnchor(rawHash: string): string {
+  if (!rawHash) return '';
+  return rawHash
+    .replace(/^#/, '')
+    .split('?')[0]
+    .replace(/\/+$/, '')
+    .trim()
+    .toLowerCase();
+}
+
+const HASH_DEEP_LINK_MAP: Record<string, HashDeepLinkTarget> = {
+  holidays: { targetPath: SERVICE_CATEGORY_ROUTES.holidays, anchorId: 'holidays' },
+  sejours: { targetPath: SERVICE_CATEGORY_ROUTES.holidays, anchorId: 'holidays' },
+  vacances: { targetPath: SERVICE_CATEGORY_ROUTES.holidays, anchorId: 'holidays' },
+  umrah: { targetPath: SERVICE_CATEGORY_ROUTES.umrah, anchorId: 'umrah' },
+  'hajj-omra': { targetPath: SERVICE_CATEGORY_ROUTES.umrah, anchorId: 'umrah' },
+  omra: { targetPath: SERVICE_CATEGORY_ROUTES.umrah, anchorId: 'umrah' },
+  flights: { targetPath: SERVICE_CATEGORY_ROUTES.flights, anchorId: 'flights' },
+  vols: { targetPath: SERVICE_CATEGORY_ROUTES.flights, anchorId: 'flights' },
+  hotels: { targetPath: SERVICE_CATEGORY_ROUTES.hotels, anchorId: 'hotels' },
+  tours: { targetPath: SERVICE_CATEGORY_ROUTES.tours, anchorId: 'tours' },
+  'circuits-activites': { targetPath: SERVICE_CATEGORY_ROUTES.tours, anchorId: 'tours' },
+  'car-transfers': {
+    targetPath: SERVICE_CATEGORY_ROUTES['car-transfers'],
+    anchorId: 'car-transfers'
+  },
+  'voitures-transferts': {
+    targetPath: SERVICE_CATEGORY_ROUTES['car-transfers'],
+    anchorId: 'car-transfers'
+  }
+};
+
+const MANAGED_ANCHOR_IDS = new Set([
+  'holidays',
+  'umrah',
+  'flights',
+  'hotels',
+  'tours',
+  'car-transfers',
+  'services',
+  'planner',
+  'contact'
+]);
+
+function resolveHashDeepLinkRoute(rawHash: string): HashDeepLinkTarget | null {
+  const normalized = normalizeHashAnchor(rawHash);
+  return normalized ? HASH_DEEP_LINK_MAP[normalized] ?? null : null;
+}
+
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const isHomeRoute = location.pathname === '/' || location.pathname === '';
+  const hashDeepLink = resolveHashDeepLinkRoute(location.hash);
+  const normalizedHashAnchor = normalizeHashAnchor(location.hash);
+  const isEffectiveHomeRoute = isHomeRoute && !hashDeepLink;
 
   const [lang, setLang] = useState<Language>('fr');
   const [floatingLangOpen, setFloatingLangOpen] = useState(false);
@@ -101,18 +158,24 @@ export default function App() {
     lng: 39.8262
   });
 
-  // Splash plays only on direct entry to the homepage, never delaying dedicated service routes
-  const [showSplash, setShowSplash] = useState(() => isHomeRoute);
-  const [heroMediaReady, setHeroMediaReady] = useState(() => !isHomeRoute);
-  const [heroAnimationReady, setHeroAnimationReady] = useState(() => !isHomeRoute);
+  // Splash plays only on direct homepage entry without a deep-link hash target
+  const [showSplash, setShowSplash] = useState(
+    () => isEffectiveHomeRoute && !normalizedHashAnchor
+  );
+  const [heroMediaReady, setHeroMediaReady] = useState(
+    () => !(isEffectiveHomeRoute && !normalizedHashAnchor)
+  );
+  const [heroAnimationReady, setHeroAnimationReady] = useState(
+    () => !(isEffectiveHomeRoute && !normalizedHashAnchor)
+  );
   const [quotaExceeded, setQuotaExceeded] = useState(false);
 
   // Immediately begin fetching & decoding the 3 primary hero images on homepage entry
   useEffect(() => {
-    if (isHomeRoute) {
+    if (isEffectiveHomeRoute) {
       preloadPrimaryHeroImages();
     }
-  }, [isHomeRoute]);
+  }, [isEffectiveHomeRoute]);
 
   const handleHeroMediaReady = useCallback(() => {
     setHeroMediaReady(true);
@@ -165,6 +228,23 @@ export default function App() {
     document.documentElement.dir = t.dir;
   }, [lang, t.dir]);
 
+  // Support direct hash deep links (e.g. /#holidays, /?fbclid=...#holidays, /#umrah) before first paint
+  useLayoutEffect(() => {
+    const match = resolveHashDeepLinkRoute(location.hash);
+    if (!match) return;
+    const expectedHash = `#${match.anchorId}`;
+    if (location.pathname !== match.targetPath || location.hash !== expectedHash) {
+      navigate(
+        {
+          pathname: match.targetPath,
+          search: location.search,
+          hash: expectedHash
+        },
+        { replace: true }
+      );
+    }
+  }, [location.pathname, location.search, location.hash, navigate]);
+
   // Support legacy #service/... hashes if bookmarked externally by redirecting to clean URL routes
   useEffect(() => {
     if (window.location.hash.startsWith('#service/')) {
@@ -213,17 +293,96 @@ export default function App() {
     });
   }, []);
 
-  // Snap immediately to top before first paint & child ScrollTrigger measurements on route change
+  // Snap immediately to top before first paint on clean route changes — NEVER override hash or scrollToId deep links
   useLayoutEffect(() => {
     const state = location.state as { scrollToId?: string } | null;
-    if (state?.scrollToId) return;
+    if (state?.scrollToId || location.hash) return;
     const prevBehavior = document.documentElement.style.scrollBehavior;
     document.documentElement.style.scrollBehavior = 'auto';
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     document.documentElement.style.scrollBehavior = prevBehavior;
-  }, [location.pathname, location.state]);
+  }, [location.pathname, location.state, location.hash]);
+
+  // Reliably align managed hash anchors (e.g. #holidays, #services, #planner) below sticky header after React & GSAP settle
+  useEffect(() => {
+    const anchorId = normalizeHashAnchor(location.hash);
+    if (!anchorId || !MANAGED_ANCHOR_IDS.has(anchorId)) return;
+
+    // Wait for route redirect to finish if hash maps to a dedicated service page
+    const deepLink = resolveHashDeepLinkRoute(location.hash);
+    if (deepLink && location.pathname !== deepLink.targetPath) return;
+
+    let cancelled = false;
+    let userInteracted = false;
+    let rafId = 0;
+    let settleTimer = 0;
+    let lateSettleTimer = 0;
+    let attempts = 0;
+
+    const markInteracted = () => {
+      userInteracted = true;
+    };
+
+    window.addEventListener('wheel', markInteracted, { passive: true, once: true });
+    window.addEventListener('touchstart', markInteracted, { passive: true, once: true });
+    window.addEventListener('pointerdown', markInteracted, { passive: true, once: true });
+
+    const alignToAnchor = (behavior: ScrollBehavior) => {
+      const el = document.getElementById(anchorId);
+      if (!el) return false;
+      const headerEl = document.querySelector('header');
+      const headerHeight = headerEl ? headerEl.getBoundingClientRect().height : 108;
+      const extraGap = deepLink ? 0 : 16;
+      const targetTop = Math.max(
+        0,
+        Math.round(el.getBoundingClientRect().top + window.scrollY - headerHeight - extraGap)
+      );
+      const prevBehavior = document.documentElement.style.scrollBehavior;
+      if (behavior === 'instant' || behavior === 'auto') {
+        document.documentElement.style.scrollBehavior = 'auto';
+      }
+      window.scrollTo({ top: targetTop, behavior });
+      if (behavior === 'instant' || behavior === 'auto') {
+        document.documentElement.style.scrollBehavior = prevBehavior;
+      }
+      return true;
+    };
+
+    const waitForElement = () => {
+      if (cancelled) return;
+      if (alignToAnchor('auto')) {
+        // Re-verify after GSAP ScrollTrigger & webfonts settle (desktop & mobile in-app browsers), unless user started scrolling
+        settleTimer = window.setTimeout(() => {
+          if (!cancelled && !userInteracted) {
+            alignToAnchor('auto');
+          }
+        }, 280);
+        lateSettleTimer = window.setTimeout(() => {
+          if (!cancelled && !userInteracted) {
+            alignToAnchor('auto');
+          }
+        }, 650);
+        return;
+      }
+      if (++attempts < 90) {
+        rafId = window.requestAnimationFrame(waitForElement);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(waitForElement);
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(lateSettleTimer);
+      window.removeEventListener('wheel', markInteracted);
+      window.removeEventListener('touchstart', markInteracted);
+      window.removeEventListener('pointerdown', markInteracted);
+    };
+  }, [location.pathname, location.hash]);
 
   // Reset UI drawers on route entry or scroll to requested section when returning to homepage
   useEffect(() => {
@@ -291,14 +450,14 @@ export default function App() {
    * - Reverses smoothly when scrolling up (`onLeaveBack`), with `fastScrollEnd` responsiveness.
    */
   useEffect(() => {
-    if (!isHomeRoute) return;
+    if (!isEffectiveHomeRoute) return;
     return setupWindowPopScroll3D(document, {
       headings: '.ggt-scroll-heading',
       dividers: '.ggt-scroll-divider',
       cards: '.gsap-service-card-3d, .ggt-footer-reveal',
       refreshDelayMs: 180
     });
-  }, [isHomeRoute, lang]);
+  }, [isEffectiveHomeRoute, lang]);
 
   // Ensure homepage hero animation starts when returning to '/' after direct visit to a sub-route
   useEffect(() => {
@@ -396,7 +555,7 @@ export default function App() {
       )}
 
       {/* Full-Viewport 3D GSAP Paper-Cutting Plane Opening Hero with 6 Dedicated Service Links */}
-      {isHomeRoute && (
+      {isEffectiveHomeRoute && (
         <CinematicPlaneStage
           lang={lang}
           readyToAnimate={heroAnimationReady}
@@ -830,6 +989,17 @@ export default function App() {
             )
           )}
 
+          {/* Direct English alias so /holidays also lands on the Holidays section */}
+          <Route
+            path="/holidays"
+            element={
+              <Navigate
+                to={{ pathname: '/sejours', search: location.search, hash: '#holidays' }}
+                replace
+              />
+            }
+          />
+
           {/* Dedicated Routes for Remaining Active "Nos Services" Cards */}
           {(['visa-assistance'] as const).map((srvId) => (
             <Route
@@ -1002,8 +1172,24 @@ export default function App() {
             }
           />
 
-          {/* Fallback Route -> Homepage */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* Fallback Route -> Preserve hash deep link if present, otherwise Homepage */}
+          <Route
+            path="*"
+            element={
+              <Navigate
+                to={
+                  hashDeepLink
+                    ? {
+                        pathname: hashDeepLink.targetPath,
+                        search: location.search,
+                        hash: `#${hashDeepLink.anchorId}`
+                      }
+                    : '/'
+                }
+                replace
+              />
+            }
+          />
         </Routes>
       </main>
 
