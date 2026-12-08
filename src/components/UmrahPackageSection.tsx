@@ -142,37 +142,7 @@ export const UmrahPackageSection: React.FC<UmrahPackageSectionProps> = ({
           </p>
         </div>
 
-        {/* PACKAGE CARD A — OMRA RAJAB (2026 / 1448) */}
-        <ProgramCard
-          className="ggt-umrah-card-3d"
-          image={OMRA_RAJAB_IMAGES.hero}
-          imageAlt={`${rajabCopy.title} — ${rajabCopy.coverYearBadge}`}
-          badgeIcon={ShieldCheck}
-          badgeText={rajabCopy.cardBadge}
-          arabicTitle={rajabCopy.arabicTitle}
-          title={`${rajabCopy.title} · ${rajabCopy.coverYearBadge}`}
-          topBannerLabel={rajabCopy.startingPriceBanner}
-          summary={rajabCopy.cardSummary}
-          startingFromLabel={chrome.startingFromLabel}
-          startingPriceDisplay={rajabCopy.startingPriceDisplay}
-          startingPriceScopeNote={rajabCopy.startingPriceScopeNote}
-          infoBox1={{
-            label: chrome.datesLabel,
-            value: rajabCopy.datesSummary
-          }}
-          infoBox2={{
-            variant: 'navy',
-            label: rajabCopy.flightsLabel,
-            value: rajabCopy.flightsSummary
-          }}
-          detailsTo={OMRA_RAJAB_ROUTE}
-          detailsLabel={rajabCopy.viewDetailsBtn}
-          bookingTo={`${OMRA_RAJAB_ROUTE}#omra-rajab-inquiry`}
-          bookingLabel={rajabCopy.reserveBtn}
-          isRtl={isRtl}
-        />
-
-        {/* PACKAGE CARD B — OMRA ISTANBUL (3 – 16 DÉC 2026) */}
+        {/* 1. OMRA ISTANBUL (3 – 16 DÉC 2026) */}
         <ProgramCard
           className="ggt-umrah-card-3d"
           image={OMRA_ISTANBUL_IMAGES.hero}
@@ -202,7 +172,66 @@ export const UmrahPackageSection: React.FC<UmrahPackageSectionProps> = ({
           isRtl={isRtl}
         />
 
-        {/* PACKAGE CARD C — OMRA CHAÂBANE & RAMADAN (2027 / 1448) */}
+        {/* 2. OMRA RAJAB (2026 / 1448) */}
+        <ProgramCard
+          className="ggt-umrah-card-3d"
+          image={OMRA_RAJAB_IMAGES.hero}
+          imageAlt={`${rajabCopy.title} — ${rajabCopy.coverYearBadge}`}
+          badgeIcon={ShieldCheck}
+          badgeText={rajabCopy.cardBadge}
+          arabicTitle={rajabCopy.arabicTitle}
+          title={`${rajabCopy.title} · ${rajabCopy.coverYearBadge}`}
+          topBannerLabel={rajabCopy.startingPriceBanner}
+          summary={rajabCopy.cardSummary}
+          startingFromLabel={chrome.startingFromLabel}
+          startingPriceDisplay={rajabCopy.startingPriceDisplay}
+          startingPriceScopeNote={rajabCopy.startingPriceScopeNote}
+          infoBox1={{
+            label: chrome.datesLabel,
+            value: rajabCopy.datesSummary
+          }}
+          infoBox2={{
+            variant: 'navy',
+            label: rajabCopy.flightsLabel,
+            value: rajabCopy.flightsSummary
+          }}
+          detailsTo={OMRA_RAJAB_ROUTE}
+          detailsLabel={rajabCopy.viewDetailsBtn}
+          bookingTo={`${OMRA_RAJAB_ROUTE}#omra-rajab-inquiry`}
+          bookingLabel={rajabCopy.reserveBtn}
+          isRtl={isRtl}
+        />
+
+        {/* 3. OMRA CHAÂBANE (2026 / 1448) — MASTER REFERENCE */}
+        <ProgramCard
+          className="ggt-umrah-card-3d"
+          image={OMRA_CHAABANE_ONLY_IMAGES.hero}
+          imageAlt={`${chaabaneOnlyCopy.title} — ${chaabaneOnlyCopy.coverYearBadge}`}
+          badgeIcon={ShieldCheck}
+          badgeText={chaabaneOnlyCopy.cardBadge}
+          arabicTitle={chaabaneOnlyCopy.arabicTitle}
+          title={`${chaabaneOnlyCopy.title} · ${OMRA_CHAABANE_ONLY_META.coverYearPrinted}`}
+          topBannerLabel={chaabaneOnlyCopy.startingPriceBanner}
+          summary={chaabaneOnlyCopy.cardSummary}
+          startingFromLabel={chrome.startingFromLabel}
+          startingPriceDisplay={chaabaneOnlyCopy.startingPriceDisplay}
+          startingPriceScopeNote={chaabaneOnlyCopy.startingPriceScopeNote}
+          infoBox1={{
+            label: chrome.datesLabel,
+            value: `${OMRA_CHAABANE_ONLY_META.printedDates.departure[lang]} → ${OMRA_CHAABANE_ONLY_META.printedDates.return[lang]}`
+          }}
+          infoBox2={{
+            variant: 'warning',
+            value: chaabaneOnlyCopy.datesConfirmTag
+          }}
+          detailsTo={OMRA_CHAABANE_ONLY_ROUTE}
+          detailsLabel={chaabaneOnlyCopy.viewDetailsBtn}
+          bookingTo={`${OMRA_CHAABANE_ONLY_ROUTE}#omra-chaabane-inquiry`}
+          bookingLabel={chaabaneOnlyCopy.reserveBtn}
+          isRtl={isRtl}
+        />
+
+        {/* 4. OMRA CHAÂBANE & RAMADAN (2027 / 1448) */}
         <ProgramCard
           className="ggt-umrah-card-3d"
           image={OMRA_CHAABANE_IMAGES.hero}
@@ -231,7 +260,7 @@ export const UmrahPackageSection: React.FC<UmrahPackageSectionProps> = ({
           isRtl={isRtl}
         />
 
-        {/* PACKAGE CARD D — OMRA RAMADAN (1448 / 2027) */}
+        {/* 5. OMRA RAMADAN (1448 / 2027) */}
         <ProgramCard
           className="ggt-umrah-card-3d"
           image={OMRA_RAMADAN_IMAGES.hero}
@@ -258,35 +287,6 @@ export const UmrahPackageSection: React.FC<UmrahPackageSectionProps> = ({
           detailsLabel={ramadanCopy.viewDetailsBtn}
           bookingTo={`${OMRA_RAMADAN_ROUTE}#omra-ramadan-inquiry`}
           bookingLabel={ramadanCopy.reserveBtn}
-          isRtl={isRtl}
-        />
-
-        {/* PACKAGE CARD E — OMRA CHAÂBANE (2026 / 1448) — MASTER REFERENCE */}
-        <ProgramCard
-          className="ggt-umrah-card-3d"
-          image={OMRA_CHAABANE_ONLY_IMAGES.hero}
-          imageAlt={`${chaabaneOnlyCopy.title} — ${chaabaneOnlyCopy.coverYearBadge}`}
-          badgeIcon={ShieldCheck}
-          badgeText={chaabaneOnlyCopy.cardBadge}
-          arabicTitle={chaabaneOnlyCopy.arabicTitle}
-          title={`${chaabaneOnlyCopy.title} · ${OMRA_CHAABANE_ONLY_META.coverYearPrinted}`}
-          topBannerLabel={chaabaneOnlyCopy.startingPriceBanner}
-          summary={chaabaneOnlyCopy.cardSummary}
-          startingFromLabel={chrome.startingFromLabel}
-          startingPriceDisplay={chaabaneOnlyCopy.startingPriceDisplay}
-          startingPriceScopeNote={chaabaneOnlyCopy.startingPriceScopeNote}
-          infoBox1={{
-            label: chrome.datesLabel,
-            value: `${OMRA_CHAABANE_ONLY_META.printedDates.departure[lang]} → ${OMRA_CHAABANE_ONLY_META.printedDates.return[lang]}`
-          }}
-          infoBox2={{
-            variant: 'warning',
-            value: chaabaneOnlyCopy.datesConfirmTag
-          }}
-          detailsTo={OMRA_CHAABANE_ONLY_ROUTE}
-          detailsLabel={chaabaneOnlyCopy.viewDetailsBtn}
-          bookingTo={`${OMRA_CHAABANE_ONLY_ROUTE}#omra-chaabane-inquiry`}
-          bookingLabel={chaabaneOnlyCopy.reserveBtn}
           isRtl={isRtl}
         />
       </section>

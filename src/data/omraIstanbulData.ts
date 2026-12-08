@@ -269,7 +269,7 @@ export const OMRA_ISTANBUL_COPY: Record<Language, OmraIstanbulLocaleCopy> = {
   fr: {
     cardBadge: 'Offre B · Combiné Istanbul & Lieux Saints',
     title: 'Omra Istanbul',
-    arabicTitle: 'عمرة إسطنبول',
+    arabicTitle: 'عمرة مع إسطنبول',
     coverYearBadge: '3 – 16 Décembre 2026',
     startingFromLabel: 'À partir de',
     startingPriceDisplay: '18 500 MAD',
@@ -455,13 +455,13 @@ export const OMRA_ISTANBUL_COPY: Record<Language, OmraIstanbulLocaleCopy> = {
   },
 
   ar: {
-    cardBadge: 'العرض ب · عمرة إسطنبول والأماكن المقدسة',
-    title: 'عمرة إسطنبول',
-    arabicTitle: 'عمرة إسطنبول',
+    cardBadge: 'العرض ب · عمرة مع إسطنبول والأماكن المقدسة',
+    title: 'عمرة مع إسطنبول',
+    arabicTitle: 'عمرة مع إسطنبول',
     coverYearBadge: 'من 3 إلى 16 ديسمبر 2026',
     startingFromLabel: 'ابتداءً من',
     startingPriceDisplay: '18,500 درهم',
-    startingPriceBanner: 'عمرة إسطنبول — ابتداءً من 18,500 درهم / للشخص',
+    startingPriceBanner: 'عمرة مع إسطنبول — ابتداءً من 18,500 درهم / للشخص',
     startingPriceScopeNote:
       'أقل سعر معلن للشخص الواحد في الغرفة الخماسية (خيار الفنادق 1).',
     durationSummary: '4 ليالٍ إسطنبول · 4 ليالٍ المدينة · 5 ليالٍ مكة (13 ليلة)',
@@ -473,7 +473,7 @@ export const OMRA_ISTANBUL_COPY: Record<Language, OmraIstanbulLocaleCopy> = {
 
     backToUmrahLabel: 'العودة إلى عروض الحج والعمرة',
     backToHomeLabel: 'العودة إلى الرئيسية',
-    heroEyebrow: 'البرنامج الرسمي لدى Golden Group Travels · عمرة إسطنبول',
+    heroEyebrow: 'البرنامج الرسمي لدى Golden Group Travels · عمرة مع إسطنبول',
     departureLabel: 'الذهاب المعلن',
     returnLabel: 'العودة المعلنة',
     datesConfirmTag: 'أسماء الفنادق الدقيقة قيد التأكيد لدى الوكالة',
@@ -481,7 +481,7 @@ export const OMRA_ISTANBUL_COPY: Record<Language, OmraIstanbulLocaleCopy> = {
     hotelConfirmHeading:
       'أسماء الفنادق الدقيقة وترتيب المجموعة الثالثة من الجولات — قيد تأكيد الوكالة',
     hotelConfirmExplanation:
-      'تمثل الأعمدة الثلاثة خيارات الفنادق الثلاثة المطابقة لجدول الأسعار الرسمي لعمرة إسطنبول. وبما أن أسماء الفنادق التفصيلية في إسطنبول والمدينة ومكة لم تُرفق في صورة مقروءة، تبقى قيد التأكيد المباشر من طرف وكالتنا بسلا دون أي تخمين.',
+      'تمثل الأعمدة الثلاثة خيارات الفنادق الثلاثة المطابقة لجدول الأسعار الرسمي لعمرة مع إسطنبول. وبما أن أسماء الفنادق التفصيلية في إسطنبول والمدينة ومكة لم تُرفق في صورة مقروءة، تبقى قيد التأكيد المباشر من طرف وكالتنا بسلا دون أي تخمين.',
 
     tableEyebrow: 'جدول الأسعار الرسمي (درهم / للشخص)',
     tableTitle: 'مقارنة خيارات الفنادق الثلاثة',
@@ -547,7 +547,7 @@ export const OMRA_ISTANBUL_COPY: Record<Language, OmraIstanbulLocaleCopy> = {
 
     inclusionsEyebrow: 'الخدمات المعلنة في البرنامج',
     inclusionsTitle: 'السعر الأساسي يشمل',
-    inclusionsSubtitle: 'الخدمات الست الرسمية في برنامج عمرة إسطنبول.',
+    inclusionsSubtitle: 'الخدمات الست الرسمية في برنامج عمرة مع إسطنبول.',
     inclusions: [
       { key: 'ziyarat', title: 'المزارات الدينية والجولات', detail: 'المزارات الدينية والجولات السياحية المدرجة بإسطنبول.' },
       { key: 'accommodation', title: 'الفنادق / الإقامة', detail: '4 ليالٍ بإسطنبول و4 ليالٍ بالمدينة و5 ليالٍ بمكة.' },
@@ -599,7 +599,7 @@ export const OMRA_ISTANBUL_COPY: Record<Language, OmraIstanbulLocaleCopy> = {
     ],
 
     inquiryEyebrow: 'طلب مباشر · وكالة سلا',
-    inquiryTitle: 'طلب حجز — عمرة إسطنبول',
+    inquiryTitle: 'طلب حجز — عمرة مع إسطنبول',
     inquirySubtitle: 'اختر الفندق والغرفة وعدد المسافرين لإرسال طلبك عبر واتساب.',
     formOptionLabel: 'خيار الفنادق',
     formRoomLabel: 'نوع الغرفة',
@@ -628,7 +628,7 @@ export const OMRA_ISTANBUL_COPY: Record<Language, OmraIstanbulLocaleCopy> = {
     readyEditBtn: 'تعديل الاختيار',
     readyWhatsappBtn: 'إرسال عبر واتساب (0666-484815)',
     advisorLabel: 'Golden Group Travels · سلا',
-    advisorTitle: 'مستشار عمرة إسطنبول',
+    advisorTitle: 'مستشار عمرة مع إسطنبول',
     advisorCallLabel: 'الاتصال بالوكالة',
     advisorMapsLabel: 'الموقع على خرائط Google'
   },
@@ -636,7 +636,7 @@ export const OMRA_ISTANBUL_COPY: Record<Language, OmraIstanbulLocaleCopy> = {
   en: {
     cardBadge: 'Offer B · Istanbul & Holy Cities',
     title: 'Omra Istanbul',
-    arabicTitle: 'عمرة إسطنبول',
+    arabicTitle: 'عمرة مع إسطنبول',
     coverYearBadge: 'Dec 3 – Dec 16, 2026',
     startingFromLabel: 'Starting from',
     startingPriceDisplay: '18,500 MAD',
@@ -822,7 +822,7 @@ export const OMRA_ISTANBUL_COPY: Record<Language, OmraIstanbulLocaleCopy> = {
   es: {
     cardBadge: 'Oferta B · Estambul y Ciudades Santas',
     title: 'Omra Istanbul',
-    arabicTitle: 'عمرة إسطنبول',
+    arabicTitle: 'عمرة مع إسطنبول',
     coverYearBadge: '3 – 16 Diciembre 2026',
     startingFromLabel: 'Desde',
     startingPriceDisplay: '18 500 MAD',

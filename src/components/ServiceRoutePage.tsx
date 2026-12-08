@@ -7,13 +7,11 @@ import { Language, SERVICE_THEME_MEDIA } from '../assets/destinations';
 import { SEARCH_ENGINE_PACKS } from '../assets/searchEngineData';
 import { SERVICE_PAGE_CHROME } from '../assets/servicePagesData';
 import {
-  SEARCH_CATEGORY_ORDER,
   SEARCH_CATEGORY_TO_SERVICE,
-  SERVICE_CATEGORY_ROUTES,
   SearchCategoryId
 } from '../config/travelSuppliers';
 import { trackServiceSelection, ServiceSelectionEventName } from '../utils/analytics';
-import { prefersReducedMotion, setupWindowPopScroll3D, useSlidingTabIndicator } from '../utils/tab3DMotion';
+import { prefersReducedMotion, setupWindowPopScroll3D } from '../utils/tab3DMotion';
 import { HERO_CATEGORY_ICONS } from './ServiceIcons';
 import { TravelSearchEngine } from './TravelSearchEngine';
 import { UmrahPackageSection } from './UmrahPackageSection';
@@ -104,7 +102,7 @@ const ROUTE_COPY: Record<Language, RouteHeaderCopy> = {
       hotels:
         'تصفح الفنادق والإقامات الموثوقة حول العالم مع إمكانية الحجز المباشر.',
       umrah:
-        'اطلع على برامجنا الرسمية الخمسة — عمرة شعبان، وعمرة رجب، وعمرة إسطنبول، وعمرة شعبان ورمضان، وعمرة رمضان — وتواصل مباشرة مع وكالتنا بسلا.',
+        'اطلع على برامجنا الرسمية الخمسة — عمرة شعبان، وعمرة رجب، وعمرة مع إسطنبول، وعمرة شعبان ورمضان، وعمرة رمضان — وتواصل مباشرة مع وكالتنا بسلا.',
       holidays:
         'صمّم رحلتك وعطلتك المتكاملة حسب التواريخ والميزانية المفضلة مع مستشاري جولدن جروب.',
       tours:
@@ -251,8 +249,6 @@ export const ServiceRoutePage: React.FC<ServiceRoutePageProps> = ({
   onJumpToHomePlanner
 }) => {
   const pageRootRef = useRef<HTMLDivElement>(null);
-  const serviceNavRef = useRef<HTMLElement>(null);
-  const serviceIndicatorRef = useRef<HTMLSpanElement>(null);
   const pack = SEARCH_ENGINE_PACKS[lang];
   const chrome = SERVICE_PAGE_CHROME[lang];
   const copy = ROUTE_COPY[lang];
@@ -260,8 +256,6 @@ export const ServiceRoutePage: React.FC<ServiceRoutePageProps> = ({
   const HeroIcon = HERO_CATEGORY_ICONS[category];
   const mappedServiceId = SEARCH_CATEGORY_TO_SERVICE[category];
   const themeMedia = SERVICE_THEME_MEDIA[mappedServiceId];
-
-  useSlidingTabIndicator(serviceNavRef, serviceIndicatorRef, category, [lang, isRtl]);
 
   useEffect(() => {
     trackServiceSelection(ROUTE_ANALYTICS_EVENTS[category]);
@@ -382,7 +376,7 @@ export const ServiceRoutePage: React.FC<ServiceRoutePageProps> = ({
 
   return (
     <div ref={pageRootRef} className="bg-cream-paper min-h-screen">
-      {/* Top Route Switcher & Prominent Return to Home Bar */}
+      {/* Prominent Return to Home Bar */}
       <div className="bg-[#ede1ce]/92 border-b border-[#d1a847]/45">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -394,41 +388,6 @@ export const ServiceRoutePage: React.FC<ServiceRoutePageProps> = ({
             />
             <span>{copy.backToHome}</span>
           </Link>
-
-          <nav
-            ref={serviceNavRef}
-            aria-label="Navigation des services"
-            className="relative flex items-center gap-1.5 overflow-x-auto max-w-full py-1 px-1 rounded-xl bg-[#fcf9f2]/55 border border-[#d1a847]/30"
-          >
-            <span
-              ref={serviceIndicatorRef}
-              aria-hidden="true"
-              className="ggt-tab-indicator-pill"
-              style={{ opacity: 0 }}
-            />
-            {SEARCH_CATEGORY_ORDER.map((catId) => {
-              const TabIcon = HERO_CATEGORY_ICONS[catId];
-              const isCurrent = catId === category;
-              const routePath = SERVICE_CATEGORY_ROUTES[catId];
-              const tabLabel = pack.categories[catId].tabLabel;
-              return (
-                <Link
-                  key={catId}
-                  to={routePath}
-                  aria-current={isCurrent ? 'page' : undefined}
-                  data-tab-active={isCurrent ? 'true' : undefined}
-                  className={`ggt-tab-3d relative z-10 inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 ${
-                    isCurrent
-                      ? 'text-[#fceda2]'
-                      : 'text-[#0b1d3a]/85 hover:text-[#0b1d3a] hover:bg-[#fcf9f2]/80'
-                  }`}
-                >
-                  <TabIcon className="ggt-tab-icon w-3.5 h-3.5 text-[#d1a847] shrink-0" />
-                  <span>{tabLabel}</span>
-                </Link>
-              );
-            })}
-          </nav>
         </div>
       </div>
 

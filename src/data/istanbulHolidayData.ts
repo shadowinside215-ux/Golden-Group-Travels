@@ -1006,7 +1006,7 @@ export const ISTANBUL_HOLIDAY_COPY: Record<Language, IstanbulHolidayLocaleCopy> 
 
     backToSejours: 'العودة إلى العطلات والرحلات',
     backToHome: 'العودة إلى الرئيسية',
-    heroEyebrow: 'عطلة سياحية رسمية · منفصلة عن عمرة إسطنبول',
+    heroEyebrow: 'عطلة سياحية رسمية · منفصلة عن عمرة مع إسطنبول',
     heroTitle: 'تركيا – إسطنبول',
     heroArabicTitle: 'تركيا – إسطنبول',
     heroSubtitle: '7 أيام / 6 ليالٍ · انطلاقاً من الدار البيضاء، المغرب (طيران Air Arabia، فندق، تنقلات وزيارات)',

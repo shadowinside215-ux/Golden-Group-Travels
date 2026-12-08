@@ -41,6 +41,7 @@ import { OMRA_CHAABANE_ONLY_ROUTE } from './data/omraChaabaneData';
 import { OMRA_RAJAB_ROUTE } from './data/omraRajabData';
 import { OMRA_ISTANBUL_ROUTE } from './data/omraIstanbulData';
 import {
+  SEARCH_CATEGORY_ORDER,
   SERVICE_CATEGORY_ROUTES,
   SERVICE_ID_ROUTES,
   SearchCategoryId
@@ -128,6 +129,35 @@ export default function App() {
   const t = translations[lang];
   const chrome = SERVICE_PAGE_CHROME[lang];
   const isRtl = t.dir === 'rtl';
+  const navCategoryLabels = SEARCH_ENGINE_PACKS[lang].categories;
+
+  const activeNavCategory: SearchCategoryId | null = (() => {
+    const p = location.pathname;
+    const directMatch = SEARCH_CATEGORY_ORDER.find(
+      (catId) => SERVICE_CATEGORY_ROUTES[catId] === p
+    );
+    if (directMatch) return directMatch;
+    if (
+      p === OMRA_ISTANBUL_ROUTE ||
+      p === OMRA_RAJAB_ROUTE ||
+      p === OMRA_CHAABANE_ONLY_ROUTE ||
+      p === OMRA_CHAABANE_RAMADAN_ROUTE ||
+      p === OMRA_RAMADAN_ROUTE
+    ) {
+      return 'umrah';
+    }
+    if (p === ISTANBUL_HOLIDAY_ROUTE || p === EUROPE_BENELUX_HOLIDAY_ROUTE) {
+      return 'holidays';
+    }
+    if (
+      p === CAIRO_TOUR_ROUTE ||
+      p === GRAND_EGYPT_TOUR_ROUTE ||
+      p === EGYPT_EXCURSIONS_ROUTE
+    ) {
+      return 'tours';
+    }
+    return null;
+  })();
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -427,12 +457,12 @@ export default function App() {
           </div>
         </div>
 
-        {/* Main Header Bar: Bigger 1:1 Logo ONLY + Navigation Links + 4 Languages Switcher + CTA */}
-        <div className="max-w-7xl mx-auto px-3 sm:px-8 h-[68px] sm:h-24 flex items-center justify-between gap-3 sm:gap-4 lg:gap-6">
+        {/* Main Header Bar: Logo + 6 Hero Service Icons Navigation + 4 Languages Switcher + CTA */}
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-[68px] sm:h-24 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4">
           <button
             type="button"
             onClick={() => navigateHome()}
-            className="focus:outline-none cursor-pointer w-14 h-14 sm:w-20 sm:h-20 lg:w-[86px] lg:h-[86px] aspect-square shrink-0 rounded-xl overflow-hidden bg-[#041533] border border-[#d1a847]/55 shadow-md group transition-transform duration-300 hover:scale-105"
+            className="focus:outline-none cursor-pointer w-14 h-14 sm:w-16 sm:h-16 xl:w-20 xl:h-20 aspect-square shrink-0 rounded-xl overflow-hidden bg-[#041533] border border-[#d1a847]/55 shadow-md group transition-transform duration-300 hover:scale-105"
             aria-label="Golden Group Travels Home"
           >
             <img
@@ -447,63 +477,43 @@ export default function App() {
           </button>
 
           <nav
-            aria-label="Primary Page Navigation"
-            className="hidden lg:flex items-center gap-6 text-xs font-semibold uppercase tracking-[0.16em] text-[#2c405e]"
+            aria-label="Primary Service Navigation"
+            className="hidden lg:flex items-center justify-center gap-2.5 xl:gap-3.5"
           >
-            <a
-              href="/"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateHome();
-              }}
-              className="nav-editorial-link hover:text-[#0b1d3a] whitespace-nowrap shrink-0"
-            >
-              {chrome.homeNavLabel}
-            </a>
-            <a
-              href="/#services"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateHome('services');
-              }}
-              className="nav-editorial-link hover:text-[#0b1d3a] whitespace-nowrap shrink-0"
-            >
-              {t.nav.services}
-            </a>
-            <a
-              href="/hajj-omra"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateToCategoryRoute('umrah');
-              }}
-              className="nav-editorial-link hover:text-[#0b1d3a] whitespace-nowrap shrink-0"
-            >
-              {t.servicesSection.services['hajj-umrah'].label}
-            </a>
-            <a
-              href="/#planner"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateToPlanner();
-              }}
-              className="nav-editorial-link hover:text-[#0b1d3a] whitespace-nowrap shrink-0"
-            >
-              {t.nav.planner}
-            </a>
-            <a
-              href="#contact"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToId('contact');
-              }}
-              className="nav-editorial-link hover:text-[#0b1d3a] whitespace-nowrap shrink-0"
-            >
-              {t.nav.contact}
-            </a>
+            {SEARCH_CATEGORY_ORDER.map((catId) => {
+              const TabIcon = HERO_CATEGORY_ICONS[catId];
+              const isCurrent = activeNavCategory === catId;
+              const routePath = SERVICE_CATEGORY_ROUTES[catId];
+              const tabLabel = navCategoryLabels[catId].tabLabel;
+              return (
+                <a
+                  key={catId}
+                  href={routePath}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToCategoryRoute(catId);
+                  }}
+                  aria-label={tabLabel}
+                  title={tabLabel}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className="group ggt-tab-3d inline-flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d1a847] active:scale-95 shrink-0"
+                >
+                  <span
+                    className={`w-11 h-11 xl:w-12 xl:h-12 rounded-full flex items-center justify-center border-2 transition-all duration-300 will-change-transform ${
+                      isCurrent
+                        ? 'ggt-hero-medallion-activate bg-[#132d56] border-[#fceda2] text-[#fceda2] ring-4 ring-[#d1a847]/45 shadow-[0_12px_28px_rgba(209,168,71,0.5)] scale-108 -translate-y-0.5'
+                        : 'bg-[#071429]/90 border-[#d1a847]/75 text-[#d1a847] group-hover:border-[#fceda2] group-hover:text-[#fceda2] group-hover:bg-[#0b1d3a] group-hover:-translate-y-1 group-hover:scale-105 group-hover:shadow-[0_12px_26px_rgba(209,168,71,0.38)] shadow-[0_8px_20px_rgba(7,20,41,0.34)]'
+                    }`}
+                  >
+                    <TabIcon className="ggt-tab-icon w-5 h-5 xl:w-[22px] xl:h-[22px]" />
+                  </span>
+                </a>
+              );
+            })}
           </nav>
 
           {/* Desktop 4 Languages Selector + Primary CTA */}
-          <div className="hidden lg:flex items-center gap-3 shrink-0">
+          <div className="hidden lg:flex items-center gap-2 xl:gap-3 shrink-0">
             <div
               ref={desktopLangBarRef}
               className="flex items-center bg-[#ede1ce] border border-[#d1a847]/45 rounded-lg p-1 text-xs gap-1"
@@ -529,7 +539,7 @@ export default function App() {
             <button
               type="button"
               onClick={navigateToPlanner}
-              className="ggt-btn-3d-return px-4 py-2 rounded-lg bg-[#0b1d3a] text-[#fceda2] hover:bg-[#132d56] border border-[#d1a847]/50 text-xs font-semibold uppercase tracking-[0.14em] whitespace-nowrap shrink-0 cursor-pointer"
+              className="ggt-btn-3d-return px-3.5 xl:px-4 py-2 rounded-lg bg-[#0b1d3a] text-[#fceda2] hover:bg-[#132d56] border border-[#d1a847]/50 text-[11px] xl:text-xs font-semibold uppercase tracking-[0.12em] whitespace-nowrap shrink-0 cursor-pointer"
             >
               {t.nav.curateCta}
             </button>
@@ -548,7 +558,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Mobile Drawer with 4 Languages & Nav */}
+        {/* Mobile Drawer with 4 Languages & 6 Hero Service Links */}
         {mobileMenuOpen && (
           <div
             ref={mobileDrawerRef}
@@ -579,45 +589,36 @@ export default function App() {
               </div>
             </div>
 
-            <nav className="flex flex-col space-y-1.5 text-xs font-semibold uppercase tracking-wider text-[#0b1d3a]">
-              <button
-                type="button"
-                onClick={() => navigateHome()}
-                className="ggt-drawer-item ggt-tab-3d px-2.5 py-2 rounded-lg text-left rtl:text-right hover:bg-[#ede1ce]/55 cursor-pointer"
-              >
-                {chrome.homeNavLabel}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateHome('services')}
-                className="ggt-drawer-item ggt-tab-3d px-2.5 py-2 rounded-lg text-left rtl:text-right hover:bg-[#ede1ce]/55 cursor-pointer"
-              >
-                {t.nav.services}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateToCategoryRoute('umrah')}
-                className="ggt-drawer-item ggt-tab-3d px-2.5 py-2 rounded-lg text-left rtl:text-right hover:bg-[#ede1ce]/55 cursor-pointer"
-              >
-                {t.servicesSection.services['hajj-umrah'].label}
-              </button>
-              <button
-                type="button"
-                onClick={navigateToPlanner}
-                className="ggt-drawer-item ggt-tab-3d px-2.5 py-2 rounded-lg text-left rtl:text-right hover:bg-[#ede1ce]/55 cursor-pointer"
-              >
-                {t.nav.planner}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  scrollToId('contact');
-                }}
-                className="ggt-drawer-item ggt-tab-3d px-2.5 py-2 rounded-lg text-left rtl:text-right hover:bg-[#ede1ce]/55 cursor-pointer"
-              >
-                {t.nav.contact}
-              </button>
+            <nav
+              aria-label="Mobile Service Navigation"
+              className="grid grid-cols-6 gap-2 justify-items-center py-1"
+            >
+              {SEARCH_CATEGORY_ORDER.map((catId) => {
+                const TabIcon = HERO_CATEGORY_ICONS[catId];
+                const isCurrent = activeNavCategory === catId;
+                const tabLabel = navCategoryLabels[catId].tabLabel;
+                return (
+                  <button
+                    key={catId}
+                    type="button"
+                    onClick={() => navigateToCategoryRoute(catId)}
+                    aria-label={tabLabel}
+                    title={tabLabel}
+                    aria-current={isCurrent ? 'page' : undefined}
+                    className="group ggt-drawer-item ggt-tab-3d inline-flex items-center justify-center rounded-full cursor-pointer active:scale-95"
+                  >
+                    <span
+                      className={`w-11 h-11 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
+                        isCurrent
+                          ? 'bg-[#132d56] border-[#fceda2] text-[#fceda2] ring-3 ring-[#d1a847]/45 shadow-[0_8px_20px_rgba(209,168,71,0.45)] scale-105'
+                          : 'bg-[#071429]/90 border-[#d1a847]/75 text-[#d1a847] group-hover:border-[#fceda2] group-hover:text-[#fceda2] group-hover:bg-[#0b1d3a] shadow-[0_6px_14px_rgba(7,20,41,0.3)]'
+                      }`}
+                    >
+                      <TabIcon className="w-5 h-5" />
+                    </span>
+                  </button>
+                );
+              })}
             </nav>
           </div>
         )}
