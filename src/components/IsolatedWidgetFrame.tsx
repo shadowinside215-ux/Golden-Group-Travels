@@ -21,8 +21,7 @@ interface IsolatedWidgetFrameProps {
 
 /**
  * Hosts a third-party widget <script> inside a dedicated isolated document (iframe srcDoc).
- * Memoized + srcDoc memoized on [frameId, scriptSrc] so language changes or parent state updates
- * never reload the frame. Uses non-shifting overlaid loading status and strict postMessage source verification.
+ * Blocked cleanly until external embedded services & marketing consent are granted.
  */
 export const IsolatedWidgetFrame: React.FC<IsolatedWidgetFrameProps> = memo(
   ({

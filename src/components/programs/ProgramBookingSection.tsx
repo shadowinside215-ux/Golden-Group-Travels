@@ -131,7 +131,7 @@ export const ProgramBookingSection: React.FC<ProgramBookingSectionProps> = ({
   whatsappInternational,
   onJumpToHomePlanner
 }) => (
-  <section ref={sectionRef} id={sectionId} className="space-y-6 scroll-mt-28 sm:scroll-mt-36">
+    <section ref={sectionRef} id={sectionId} className="space-y-6 scroll-mt-28 sm:scroll-mt-36">
     <ProgramSectionHeading
       eyebrow={eyebrow}
       title={title}

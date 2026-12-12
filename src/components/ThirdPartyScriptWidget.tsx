@@ -30,10 +30,8 @@ interface ThirdPartyScriptWidgetProps {
 
 /**
  * Safely mounts a third-party affiliate <script> inside a dedicated React ref container.
- * - Uses React.memo + [scriptSrc, retryNonce]-only effect so language switches or scroll animations never reload widgets
- * - Uses non-flow-shifting loading overlay & stable height floors (including verified GetRentacar postMessage height sync)
- * - Uses overflow-x-clip (never overflow-x-hidden/auto which force accidental overflow-y: auto scroll traps)
- * - Cleans up injected Localrent teleports on unmount
+ * - Strictly blocked until both external embedded services & marketing consent are granted
+ * - Uses React.memo + [scriptSrc, retryNonce, canLoadWidget] effect so language switches never reload widgets
  */
 export const ThirdPartyScriptWidget: React.FC<ThirdPartyScriptWidgetProps> = memo(
   ({

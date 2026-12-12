@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
@@ -59,6 +59,7 @@ import {
 import { SERVICE_PAGE_CHROME } from './assets/servicePagesData';
 import { LANGUAGES, translations } from './i18n';
 import { trackPageView } from './utils/analytics';
+import { syncPageSeo } from './utils/seo';
 import { preloadPrimaryHeroImages } from './utils/heroPreload';
 import { prefersReducedMotion, pulseSelection3D, setupWindowPopScroll3D } from './utils/tab3DMotion';
 
@@ -131,6 +132,14 @@ function resolveHashDeepLinkRoute(rawHash: string): HashDeepLinkTarget | null {
   const normalized = normalizeHashAnchor(rawHash);
   return normalized ? HASH_DEEP_LINK_MAP[normalized] ?? null : null;
 }
+
+const SeoHeadSync: React.FC<{ pathname: string; lang: Language }> = ({ pathname, lang }) => {
+  useEffect(() => {
+    syncPageSeo(pathname, lang);
+  }, [pathname, lang]);
+
+  return null;
+};
 
 export default function App() {
   const location = useLocation();
@@ -255,13 +264,8 @@ export default function App() {
     }
   }, [navigate]);
 
-  // Track real pathname page views in GA4
-  const lastTrackedPathRef = useRef<string | null>(null);
   useEffect(() => {
-    const normalizedPath = location.pathname || '/';
-    if (lastTrackedPathRef.current === normalizedPath) return;
-    lastTrackedPathRef.current = normalizedPath;
-    trackPageView(normalizedPath);
+    trackPageView(location.pathname || '/');
   }, [location.pathname]);
 
   useEffect(() => {
@@ -522,13 +526,15 @@ export default function App() {
   };
 
   return (
-    <div
-      dir={t.dir}
-      lang={lang}
-      className={`min-h-screen bg-[#f5ede0] text-[#0b1d3a] flex flex-col ${
-        isRtl ? 'text-right' : 'text-left'
-      }`}
-    >
+    <>
+      <SeoHeadSync pathname={location.pathname} lang={lang} />
+      <div
+        dir={t.dir}
+        lang={lang}
+        className={`min-h-screen bg-[#f5ede0] text-[#0b1d3a] flex flex-col ${
+          isRtl ? 'text-right' : 'text-left'
+        }`}
+      >
       {showSplash && (
         <BrandLoadingScreen
           mediaReady={heroMediaReady}
@@ -1436,5 +1442,6 @@ export default function App() {
         </div>
       </footer>
     </div>
+    </>
   );
 }

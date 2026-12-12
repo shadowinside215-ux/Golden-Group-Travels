@@ -30,8 +30,6 @@ declare global {
   interface Window {
     dataLayer: unknown[];
     gtag?: (...args: unknown[]) => void;
-    doNotTrack?: string;
-    'ga-disable-G-453M4XZZCQ'?: boolean;
   }
 }
 
@@ -63,20 +61,8 @@ const ROUTE_CANONICAL_TITLES: Record<string, string> = {
 let lastSelectionEventName: ServiceSelectionEventName | null = null;
 let lastSelectionTimestamp = 0;
 
-export function hasPrivacyOptOut(): boolean {
-  if (typeof window === 'undefined') return true;
-  const gpc =
-    (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
-  const dnt = navigator.doNotTrack === '1' || window.doNotTrack === '1';
-  return gpc || dnt || window['ga-disable-G-453M4XZZCQ'] === true;
-}
-
 export function trackPageView(page: TrackablePage): void {
-  if (
-    typeof window === 'undefined' ||
-    typeof window.gtag !== 'function' ||
-    hasPrivacyOptOut()
-  ) {
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') {
     return;
   }
 
@@ -112,11 +98,7 @@ export function trackPageView(page: TrackablePage): void {
 }
 
 export function trackServiceSelection(eventName: ServiceSelectionEventName): void {
-  if (
-    typeof window === 'undefined' ||
-    typeof window.gtag !== 'function' ||
-    hasPrivacyOptOut()
-  ) {
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') {
     return;
   }
 

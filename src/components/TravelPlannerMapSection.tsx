@@ -190,8 +190,30 @@ const MapCameraSync: React.FC<MapCameraSyncProps> = ({ center, places }) => {
   return null;
 };
 
+interface PlacesBridgeProps {
+  onPlacesLib: (lib: google.maps.PlacesLibrary | null) => void;
+  onApiStatus: (status: APILoadingStatus) => void;
+}
+
+const GooglePlacesBridge: React.FC<PlacesBridgeProps> = ({ onPlacesLib, onApiStatus }) => {
+  const placesLib = useMapsLibrary('places');
+  const apiStatus = useApiLoadingStatus();
+
+  useEffect(() => {
+    onPlacesLib(placesLib);
+  }, [placesLib, onPlacesLib]);
+
+  useEffect(() => {
+    onApiStatus(apiStatus);
+  }, [apiStatus, onApiStatus]);
+
+  return null;
+};
+
 interface PlannerInnerProps extends TravelPlannerMapSectionProps {
   mapsEnabled: boolean;
+  placesLib: google.maps.PlacesLibrary | null;
+  apiStatus: APILoadingStatus;
 }
 
 const PlannerMapInner: React.FC<PlannerInnerProps> = ({
@@ -210,10 +232,10 @@ const PlannerMapInner: React.FC<PlannerInnerProps> = ({
   whatsappInternational,
   displayPhone,
   agencyMapsUrl,
-  mapsEnabled
+  mapsEnabled,
+  placesLib,
+  apiStatus
 }) => {
-  const placesLib = useMapsLibrary('places');
-  const apiStatus = useApiLoadingStatus();
 
   const [departureCity, setDepartureCity] = useState('');
   const [visaPurpose, setVisaPurpose] = useState('');
@@ -1345,7 +1367,7 @@ const PlannerMapInner: React.FC<PlannerInnerProps> = ({
               </p>
             </div>
 
-            <div className="relative w-full h-[280px] sm:h-[360px] lg:flex-1 lg:min-h-[340px] rounded-xl overflow-hidden border border-[#d1a847]/55 shadow-inner bg-[#ede1ce]">
+            <div className="relative w-full min-h-[280px] sm:min-h-[360px] lg:flex-1 lg:min-h-[340px] rounded-xl overflow-hidden border border-[#d1a847]/55 shadow-inner bg-[#ede1ce]">
               {mapHealthy ? (
                 <GoogleMap
                   mapId="DEMO_MAP_ID"
@@ -1467,10 +1489,20 @@ const PlannerMapInner: React.FC<PlannerInnerProps> = ({
 };
 
 export const TravelPlannerMapSection: React.FC<TravelPlannerMapSectionProps> = (props) => {
+  const [placesLib, setPlacesLib] = useState<google.maps.PlacesLibrary | null>(null);
+  const [apiStatus, setApiStatus] = useState<APILoadingStatus>(APILoadingStatus.NOT_LOADED);
+
   const mapsEnabled = Boolean(GOOGLE_MAPS_API_KEY);
 
   if (!mapsEnabled) {
-    return <PlannerMapInner {...props} mapsEnabled={false} />;
+    return (
+      <PlannerMapInner
+        {...props}
+        mapsEnabled={false}
+        placesLib={null}
+        apiStatus={APILoadingStatus.NOT_LOADED}
+      />
+    );
   }
 
   return (
@@ -1479,7 +1511,13 @@ export const TravelPlannerMapSection: React.FC<TravelPlannerMapSectionProps> = (
       libraries={['places', 'marker', 'core']}
       onError={(err) => dispatchQuotaWarningIfNeeded(err)}
     >
-      <PlannerMapInner {...props} mapsEnabled={true} />
+      <GooglePlacesBridge onPlacesLib={setPlacesLib} onApiStatus={setApiStatus} />
+      <PlannerMapInner
+        {...props}
+        mapsEnabled={true}
+        placesLib={placesLib}
+        apiStatus={apiStatus}
+      />
     </APIProvider>
   );
 };
